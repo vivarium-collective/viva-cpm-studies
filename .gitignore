@@ -1,0 +1,38 @@
+__pycache__/
+*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.DS_Store
+/data/
+.pytest_cache/
+
+# Added by pbg-superpowers in-place scaffolder
+.pbg/*
+!.pbg/schemas/
+!.pbg/hpc.env.example
+!.pbg/loop/
+.superpowers/brainstorm/
+
+# Regenerable run artifacts
+**/runs.db
+investigations/*/runs.db
+investigations/*/viz/
+investigations/*/.run.lock
+workspace/investigations/*/runs.db
+workspace/investigations/*/viz/
+workspace/investigations/*/.run.lock
+out/
+workspace/reports/assets/*
+!workspace/reports/assets/.keep
+reports/published/
+
+# GG1993 sim artifacts: keep the small metric SERIES + validation.json under
+# version control so study conclusions are reproducible (and re-derivable in CI);
+# ignore only the large binaries (canonical IC + per-frame pattern snapshots).
+workspace/gg1993_data/canonical_ic.npz
+workspace/gg1993_data/results/*/*_frames.npz
+workspace/gg1993_data/*.log

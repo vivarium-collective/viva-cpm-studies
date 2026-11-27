@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "viva-cpm-studies"
+version = "0.1.0"
+description = "Studies and investigations built on viva-cpm (the Rust-core Cellular Potts framework). The engine is the viva-cpm package, pinned per study for reproducibility; onboarded to the vivarium-workbench."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Vivarium Collective" }]
+keywords = ["cellular-potts-model", "process-bigraph", "multiscale", "tissue", "vivarium"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    # The CPM engine, pinned by released version for reproducibility (every
+    # study.yaml also records the pin under `simulator:`). Installed from PyPI as
+    # a prebuilt wheel, so the Rust core is NOT rebuilt here. Provides the
+    # viva_cpm package, so this workspace's `viva_cpm_studies.composites.*`
+    # composites (which import viva_cpm.processes / viva_cpm.coupling) resolve.
+    "viva-cpm==0.1.3",
+    # Workbench + discovery-engine: read-only dashboards + run-earned grading
+    # (this workspace is onboarded to the vivarium-workbench).
+    "vivarium-workbench",
+    "viva-discovery-engine",
+    # Visualization decorator used by viva_cpm_studies.visualizations.*
+    "viva-superpowers",
+    # Compute + study viz / reports (used by the composites, study processes,
+    # and visualization modules in viva_cpm_studies).
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "plotly",
+    "pyyaml",
+    "jinja2",
+    "pypdf",
+    "jsonschema[format-nongpl]>=4.21",
+    "process-bigraph>=1.8.5",
+    "bigraph-schema>=1.4.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/vivarium-collective/viva-cpm-studies"
+Issues = "https://github.com/vivarium-collective/viva-cpm-studies/issues"
+
+# This repo ships the `viva_cpm_studies` package (the studies' composites,
+# processes and visualizations that the study.yaml `composite:` dotted paths
+# resolve against). The engine package `viva_cpm` lives in viva-cpm.
+[tool.hatch.build.targets.wheel]
+packages = ["viva_cpm_studies"]
+
+# Ecosystem framework packages ship only placeholder registry entries; resolve
+# them from git so `uv sync` / `uv pip install` works. viva-cpm itself is a
+# normal PyPI dependency (no source entry) so its prebuilt wheel is used.
+[tool.uv.sources]
+vivarium-workbench = { git = "https://github.com/vivarium-collective/vivarium-workbench.git", branch = "main" }
+viva-discovery-engine = { git = "https://github.com/vivarium-collective/discovery-engine.git", branch = "main" }
+viva-superpowers = { git = "https://github.com/vivarium-collective/viva-superpowers.git", branch = "main" }
+
+[tool.uv]
+# vivarium-workbench caps viva-discovery-engine by semver policy; resolve DE from
+# git main so this workspace tracks the current engine (matches the other viva
+# workspaces).
+override-dependencies = [
+    "viva-discovery-engine @ git+https://github.com/vivarium-collective/discovery-engine.git@main",
+]
+
+[tool.pytest.ini_options]
+# Run from the workspace root so `import viva_cpm_studies` resolves from the
+# checkout and studies' workspace paths resolve relative to the repo root.
+pythonpath = ["."]
+markers = ["perf: performance budget tests"]

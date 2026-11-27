@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from cpm import cpm_core
+from viva_cpm import cpm_core
 
 MEDIUM, SYMBIONT, HOST = 0, 1, 2  # medium is always owner/type 0
 
