@@ -7,9 +7,12 @@ cAMP waves through the REUSED foundation (``ExcitableField`` pacemaker +
 ``WavefrontChemotaxis`` c>c_th and v<r_th gate). Native viva-cpm; no engine change.
 
 REDUCTION (documented modeling decision; paper values in brackets)
-  lattice 48x48x12 [150x150x100]; 60 cells = 4 autocycling + 8 prestalk +
-  48 prespore [832; 4 / 20% / 80%]; target volume 48 voxels (4x4x3 block)
-  [68]; ground coverage ~42% [59%]. The faithful-SHAPE part: a sparse
+  lattice 48x48x28 [150x150x100] (CONTRACT scale; the SPIKE used z=12 and the
+  mound hit the ceiling); 64 cells = 4 autocycling + 12 prestalk + 48 prespore
+  [832; 4 / 20% / 80%] so prestalk:prespore = 12:48 = 1:4 as in the paper;
+  target volume 48 voxels (4x4x3 block) [68]; ground coverage 64*16/2304 =
+  seed-footprint ground coverage 64*16/2304 = 44% [59%] (inside the 40-55% band; cells
+  relax to ~39 voxels). The faithful-SHAPE part: a sparse
   non-confluent monolayer (so cells must migrate to meet), 1:4 prestalk:prespore
   ratio, centre pacemaker cluster, wave period >> wave transit time across the
   box. Box is ~1/3 linear scale, so streams are short and mounds small.
@@ -46,7 +49,7 @@ from .camp_kinetics import CampParams
 from .excitable_field import ExcitableField
 from .wavefront_chemotaxis import DEFAULT_LAMBDA_CHEMO, WavefrontChemotaxis
 
-LATTICE = (48, 48, 12)
+LATTICE = (48, 48, 28)
 TEMP = 4.0
 PERIOD = 600
 MEDIUM, AUTO, PRESTALK, PRESPORE, PRESTALK_REFR, PRESPORE_REFR = 0, 1, 2, 3, 4, 5
@@ -78,8 +81,8 @@ def set_gravity(world, on: bool, strength: float = 1.0) -> None:
 
 
 def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
-                            n_prestalk=8, n_prespore=48, n_autocycling=4,
-                            period=PERIOD, gated=True):
+                            n_prestalk=12, n_prespore=48, n_autocycling=4,
+                            period=PERIOD, gated=True, pace=True):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type)."""
     nx, ny, nz = lattice
     params = params or CampParams.from_bands_yaml()
@@ -111,8 +114,9 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
             w.set_contact(a, b, _J(a, b))
     w.finalize(seed)
     cx, cy = ORIGIN + ci * PITCH + BLOCK[0] // 2, ORIGIN + cj * PITCH + BLOCK[1] // 2
-    for z in range(BLOCK[2]):
-        ef.pacemaker((cx, cy, z), period=period, radius=3)
+    if pace:  # pace=False: no_wave negative control (no cAMP source at all)
+        for z in range(BLOCK[2]):
+            ef.pacemaker((cx, cy, z), period=period, radius=3)
     wcs = [WavefrontChemotaxis(w, ef, params, responsive_type=r, refractory_type=f,
                                lambda_chemo=DEFAULT_LAMBDA_CHEMO, cell_ids=ids[t], gated=gated)
            for t, r, f in ((PRESTALK, PRESTALK, PRESTALK_REFR),
