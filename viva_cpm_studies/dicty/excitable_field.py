@@ -4,14 +4,20 @@ Operator splitting per MCS (`ExcitableField.step`):
   1. `world.advance_fields(1)`: the Rust engine applies DIFFUSION only
      (field decay must be 0 so the reaction term owns all non-diffusive dynamics).
   2. read c = `world.field_conc(idx)` (whole lattice).
-  3. LOCAL reaction `excite_step` (Task 2 kinetics, reused) updates c and the
-     refractory variable `self.v` in place.
+  3. LOCAL reaction `excite_step` (Task 2 kinetics, reused) returns a new c
+     and the new refractory array, which is stored back into `self.v`.
   4. write only the changed sites' increment `dc` back with `field_add_source_at`.
 
 Unit mapping (verified by tests): the engine diffuses with unit lattice spacing,
 the oracle uses dx_pde = 0.37, so create the engine field with
     d_engine = D_c / dx_pde**2  (= 7.30)   decay = 0   engine dt = dt_pde (0.01)
-and call `set_field_dynamics(idx, dt_pde, 1)`. Then engine diffusion per MCS
+and call `set_field_dynamics(idx, dt_pde, 1)`.
+SUPPORTED PATH: `ExcitableField.create(world, name, params, dt)` builds the field
+with exactly these settings (call it BEFORE `world.finalize`). The plain
+constructor wraps an existing field and cannot inspect its decay/d (the engine
+exposes no getter), so the caller must have used the mapping above.
+Anisotropy: the 4/8-neighbour lattice Laplacian makes diagonal fronts slightly
+faster than axis-aligned ones; speed is validated on a planar axis-aligned front. Then engine diffusion per MCS
 (dt*d = 0.073 per neighbour) equals the oracle's dt*D/dx^2. One lattice site is
 one PDE site, so 1 grid pt = 5 um and 1 MCS = 0.1 s as in Task 2. Speed:
 um/min = (grid pts / MCS) * 5 * 60/0.1. See `diffusion_constant(params)`.
@@ -34,8 +40,18 @@ def diffusion_constant(params: CampParams) -> float:
 
 
 class ExcitableField:
+    @classmethod
+    def create(cls, world, name, params: CampParams, dt: float | None = None,
+               a: float | None = None):
+        """Create the engine field with decay=0 and d=D_c/dx^2 and wire it up.
+        Call before `world.finalize`."""
+        dt = params.dt if dt is None else dt
+        idx = world.add_field(name, diffusion_constant(params), 0.0)
+        world.set_field_dynamics(idx, dt, 1)
+        return cls(world, idx, params, dt, a=a)
+
     def __init__(self, world, field_idx, params: CampParams, dt: float,
-                 substeps: int = 1, a: float | None = None):
+                 a: float | None = None):
         nx, ny, nz = world.dims()
         ndim = sum(1 for n in (nx, ny, nz) if n > 1) or 1
         d = diffusion_constant(params)
@@ -43,7 +59,7 @@ class ExcitableField:
             raise ValueError(
                 f"unstable explicit diffusion: dt*D*2*ndim = {dt*d*2*ndim:.3f} >= 1")
         self.world, self.field_idx, self.params = world, field_idx, params
-        self.dt, self.substeps, self.a = dt, substeps, a
+        self.dt, self.a = dt, a
         self.dims = (nx, ny, nz)
         self.v = np.zeros(nx * ny * nz)
         self._pacemakers = []  # [site_index_list, period, amplitude]
@@ -54,7 +70,7 @@ class ExcitableField:
         return x + y * nx + z * nx * ny
 
     def stimulate_site(self, site, radius=0, level=1.0):
-        """Raise c to `level` in a disc/ball (Chebyshev-free: Euclidean) around site."""
+        """Raise c up to `level` at sites within Euclidean `radius` of `site` (x,y,z); never lowers c."""
         nx, ny, nz = self.dims
         x0, y0, z0 = site
         c = np.asarray(self.world.field_conc(self.field_idx))
