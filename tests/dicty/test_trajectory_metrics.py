@@ -4,7 +4,7 @@ import numpy as np
 from pytest import approx
 
 from viva_cpm_studies.dicty.trajectory_metrics import (
-    aggregate_centroid, elongation, elongation_rate, migration_speed,
+    aggregate_centroid, axial_angle_diff, elongation, elongation_rate, migration_speed,
     orientation, turning_angle,
 )
 
@@ -86,3 +86,19 @@ def test_degenerate_guards_are_zero_not_nan():
     for x in range(4):
         line[x] = 1  # 1-pixel-thick line: minor axis variance 0
     assert elongation(line, (4, 4, 1), 1) == 0.0
+
+
+def test_axial_angle_diff_seam():
+    assert axial_angle_diff(179.0, 1.0) == approx(2.0, abs=1e-6)
+    assert axial_angle_diff(1.0, 179.0) == approx(-2.0, abs=1e-6)
+    assert axial_angle_diff(10.0, 40.0) == approx(30.0, abs=1e-6)
+
+
+def test_orientation_seam_plain_subtraction_wrong_helper_right():
+    # ~+1 deg vs ~-1 deg (=179 deg axial): a real 2 deg rotation
+    lab0, dims = ellipse_labels(20, 6, angle_deg=1.0)
+    lab1, _ = ellipse_labels(20, 6, angle_deg=179.0)
+    o0 = orientation(lab0, dims, 1)
+    o1 = orientation(lab1, dims, 1)
+    assert abs(o1 - o0) > 150.0                       # plain subtraction: wrong
+    assert abs(axial_angle_diff(o0, o1)) < 5.0        # helper: ~2 deg

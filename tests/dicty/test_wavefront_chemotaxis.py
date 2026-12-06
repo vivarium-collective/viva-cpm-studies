@@ -4,57 +4,38 @@ from viva_cpm.cpm_core import World
 
 from viva_cpm_studies.dicty.camp_kinetics import CampParams
 from viva_cpm_studies.dicty.excitable_field import ExcitableField
-from viva_cpm_studies.dicty.wavefront_chemotaxis import (
-    DEFAULT_LAMBDA_CHEMO, WavefrontChemotaxis)
+from viva_cpm_studies.dicty.scenes import (
+    MCS, MIN_STREAM, REFR, RESP, TEMP, build_streaming_scene,
+    net_displacement_toward_pacemaker)
+from viva_cpm_studies.dicty.wavefront_chemotaxis import WavefrontChemotaxis
 
 P = CampParams.from_bands_yaml()
-NX, NY, MCS, PERIOD, TEMP = 100, 24, 3000, 1200, 4.0
-THRESH = 6.0   # sites; streaming threshold (clear vs ~3-site no-wave noise)
-RESP, REFR = 1, 2
+THRESH = MIN_STREAM   # sites; streaming threshold (clear vs ~3-site no-wave noise)
 
 
 def trial(*, gated=True, pace=True, seed=1, mcs=MCS):
-    w = World((NX, NY, 1), "noflux", 1, TEMP)
-    ef = ExcitableField.create(w, "camp", P, a=P.a_relay)
-    ids = []
-    for i in range(5):
-        for j in range(3):
-            cid = w.add_cell(RESP, 36.0, 2.0, 24.0, 0.5)
-            x0, y0 = 60 + i * 7, 2 + j * 7
-            w.seed_block(cid, x0, y0, 0, x0 + 6, y0 + 6, 1)
-            ids.append(cid)
-    for a in (0, 1, 2):
-        for b in (0, 1, 2):
-            w.set_contact(a, b, 8.0 if (a == 0 or b == 0) else 4.0)
-    w.set_contact(1, 1, 2.0)
-    w.finalize(seed)
-    if pace:
-        for y in range(NY):
-            ef.pacemaker((0, y, 0), period=PERIOD)
-    wc = WavefrontChemotaxis(w, ef, P, responsive_type=RESP, refractory_type=REFR,
-                             lambda_chemo=DEFAULT_LAMBDA_CHEMO, cell_ids=ids,
-                             gated=gated)
-    tr = wc.run(mcs)
-    return tr[-1][0] - tr[0][0], wc
+    """Returns (net displacement toward pacemaker [+ = toward], wc)."""
+    _, _, wc, _ = build_streaming_scene(gated=gated, pace=pace, seed=seed)
+    return net_displacement_toward_pacemaker(wc.run(mcs)), wc
 
 
 @pytest.mark.parametrize("seed", [1, 2])
 def test_streaming_toward_pacemaker(seed):
-    dx, _ = trial(seed=seed)
-    assert dx < -THRESH   # pacemaker at x=0, cells start at x>=60
+    d, _ = trial(seed=seed)
+    assert d > THRESH   # positive = toward pacemaker at x=0
 
 
 @pytest.mark.parametrize("seed", [1, 2])
-def test_knockout_gate_abolishes_streaming(seed):
-    dx_on, _ = trial(gated=True, seed=seed)
-    dx_ko, _ = trial(gated=False, seed=seed)
-    assert dx_ko > -THRESH          # no streaming toward the pacemaker
-    assert dx_on < dx_ko - THRESH   # gate is what rectifies the motion
+def test_knockout_gate_rectifies_streaming(seed):
+    d_on, _ = trial(gated=True, seed=seed)
+    d_ko, _ = trial(gated=False, seed=seed)
+    assert d_ko < THRESH            # no streaming toward the pacemaker
+    assert d_on > d_ko + THRESH     # gate is what rectifies the motion
 
 
 def test_no_wave_no_net_motion():
-    dx, _ = trial(pace=False)
-    assert abs(dx) < THRESH
+    d, _ = trial(pace=False)
+    assert abs(d) < THRESH
 
 
 def test_gate_follows_field_thresholds():

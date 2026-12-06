@@ -17,8 +17,9 @@ with exactly these settings (call it BEFORE `world.finalize`). The plain
 constructor wraps an existing field and cannot inspect its decay/d (the engine
 exposes no getter), so the caller must have used the mapping above.
 Anisotropy: the 4/8-neighbour lattice Laplacian makes diagonal fronts slightly
-faster than axis-aligned ones; speed is validated on a planar axis-aligned front. Then engine diffusion per MCS
-(dt*d = 0.073 per neighbour) equals the oracle's dt*D/dx^2. One lattice site is
+faster than axis-aligned ones; speed is validated on a planar axis-aligned front.
+
+Engine diffusion per MCS (dt*d = 0.073 per neighbour) equals the oracle's dt*D/dx^2. One lattice site is
 one PDE site, so 1 grid pt = 5 um and 1 MCS = 0.1 s as in Task 2. Speed:
 um/min = (grid pts / MCS) * 5 * 60/0.1. See `diffusion_constant(params)`.
 

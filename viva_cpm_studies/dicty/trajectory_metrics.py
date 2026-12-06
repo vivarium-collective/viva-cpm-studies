@@ -94,8 +94,19 @@ def _axes(labels, dims, mask):
 
 
 def orientation(labels, dims, mask) -> float:
-    """Principal (major) axis angle in degrees, in [0, 180), x-y plane."""
+    """Principal (major) axis angle in degrees, in [0, 180), x-y plane.
+
+    WARNING: the result is an UNDIRECTED axial angle in [0, 180). Near the seam
+    (~0 vs ~180) a tiny real rotation looks like ~180 deg. Consumers MUST
+    difference orientations with `axial_angle_diff`, never by plain subtraction.
+    """
     return _axes(labels, dims, mask)[0]
+
+
+def axial_angle_diff(a: float, b: float) -> float:
+    """Signed smallest difference b - a between two axial (mod-180) angles,
+    in degrees, in [-90, 90)."""
+    return ((b - a + 90.0) % 180.0) - 90.0
 
 
 def elongation(labels, dims, mask) -> float:
