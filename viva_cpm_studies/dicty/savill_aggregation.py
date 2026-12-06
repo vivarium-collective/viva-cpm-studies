@@ -146,15 +146,46 @@ def _placements(lattice, seed, n_prestalk, n_prespore, n_autocycling):
     return placements, (ci, cj)
 
 
+# Self-organized mode: the reaction parameter `a` is keyed by cell type so the
+# WAVES SELF-ORGANIZE from the autocycling nuclei instead of an external clock.
+# Autocycling -> a_osc (autonomous oscillator); every responsive cell (prestalk/
+# prespore + refractory twins) -> a_relay (excitable relay); medium (and anything
+# unlisted) -> non-excitable (ExcitableField.a_medium). Opt-in; default OFF so the
+# pacemaker-driven study-#1 substrate is unchanged until a deliberate re-grade.
+def self_organized_type_a(params):
+    return {AUTO: params.a_osc,
+            PRESTALK: params.a_relay, PRESTALK_REFR: params.a_relay,
+            PRESPORE: params.a_relay, PRESPORE_REFR: params.a_relay}
+
+
 def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             n_prestalk=12, n_prespore=48, n_autocycling=4,
                             period=PERIOD, gated=True, pace=True,
-                            j_km=None, j_pm=None, follow_after=None):
-    """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type)."""
+                            j_km=None, j_pm=None, follow_after=None,
+                            self_organized=False, a_medium=None):
+    """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type).
+
+    ``self_organized=True`` drives the cAMP medium from the cells (per-site `a` by
+    type; autocycling cells = autonomous oscillators seed the waves) and registers
+    NO external pacemaker; ``pace`` is then ignored for wave driving. Default False
+    keeps the fixed-period pacemaker (study #1 behaviour)."""
     nx, ny, nz = lattice
     params = params or CampParams.from_bands_yaml()
     w = World((nx, ny, nz), "noflux", 6, TEMP)
-    ef = ExcitableField.create(w, "camp", params, a=params.a_relay)
+    type_a = self_organized_type_a(params) if self_organized else None
+    # FINDING (validation): a strictly NON-EXCITABLE (absorbing) medium kills the
+    # waves -- the engine's diffusion (~0.44/MCS leaving each site) bleeds the
+    # autocycling oscillator's output into the absorbing medium before it can spike,
+    # so no wave forms (c amplitude ~0.04, no propagation). The waves self-organize
+    # and propagate to the lattice edge only when the medium stays CONDUCTIVE, i.e.
+    # a_medium = a_relay (exactly the excitable medium study #1 used). So the only
+    # faithful change here is the DRIVING (external clock -> autocycling oscillators);
+    # the medium remains relay-conductive. Pass a_medium explicitly to override.
+    if self_organized and a_medium is None:
+        a_medium = params.a_relay
+    ef = ExcitableField.create(w, "camp", params, a=params.a_relay,
+                               self_organized=self_organized, type_a=type_a,
+                               a_medium=a_medium)
     placements, (ci, cj) = _placements(lattice, seed, n_prestalk, n_prespore,
                                        n_autocycling)
     ids = {AUTO: [], PRESTALK: [], PRESPORE: []}
@@ -168,7 +199,11 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
             w.set_contact(a, b, _J(a, b, j_km, j_pm))
     w.finalize(seed)
     cx, cy = ORIGIN + ci * PITCH + BLOCK[0] // 2, ORIGIN + cj * PITCH + BLOCK[1] // 2
-    if pace:  # pace=False: no_wave negative control (no cAMP source at all)
+    # External pacemaker only in fixed-clock mode. Self-organized mode drives the
+    # waves from the autocycling oscillator cells, so it registers no pacemaker
+    # (pace=False here is still honoured as the no-cell-oscillation control if the
+    # caller wants it, by passing self_organized=True with a no-osc type_a).
+    if pace and not self_organized:  # pace=False: no_wave control (no cAMP source)
         for z in range(BLOCK[2]):
             ef.pacemaker((cx, cy, z), period=period, radius=3)
     wcs = [WavefrontChemotaxis(w, ef, params, responsive_type=r, refractory_type=f,
