@@ -9,8 +9,8 @@ simulator:
     Core engine viva-cpm 0.1.3. The spatial movie uses viva_cpm.viz (viva-cpm PR
     #105, not yet released) — temporarily vendored into the workspace venv until
     that PR merges and releases, then pinned.
-status: running
-phase: Evaluate
+status: evaluated
+phase: Decide
 title: Savill & Hogeweg 1997 — aggregation to mound and slug (3D)
 confidence: Investigating
 question: >
@@ -296,3 +296,9 @@ conclusion: >
   is cohesion pole-clumping with an arbitrary front, not adhesion-driven sorting — an
   honest negative recorded rather than forced. Remaining: the Fig-4 group-vs-single
   experiment (deferred, harness not built).
+  Decision (iter 2, supervised): concluded as a partial reproduction. The paper's
+  morphogenetic sequence and the cAMP-wave/gate mechanism are reproduced and
+  controlled; prestalk-anterior sorting is a characterized negative that the provided
+  mechanism does not support (forcing it would require un-provided J values or a new
+  mechanism, violating I3). Not iterated further; the gate stays needs_calibration to
+  reflect the mixed bar honestly rather than overclaiming a pass.

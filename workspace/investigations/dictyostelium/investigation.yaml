@@ -23,7 +23,12 @@ executive:
     excitable-cAMP + wavefront-chemotaxis foundation on the viva-cpm engine, then a
     capstone that integrates them into one developmental cycle (bounded qualitative
     emergence).
-  verdict: in progress — foundation shipped; study #1 (aggregation) mechanism feasibility confirmed (SPIKE).
+  verdict: >
+    in progress — foundation shipped; study #1 (aggregation→mound→slug) CONCLUDED as a
+    partial reproduction (morphogenetic sequence + cAMP-wave/gate mechanism + forward
+    slug crawl reproduce and are controlled; prestalk-anterior sorting is a characterized
+    honest negative — a no-differential-adhesion control reproduces it, so it is cohesion
+    pole-clumping not adhesion sorting). Study #2 (phototaxis) building — tests drafted.
   verdict_status: in-progress
   decisions_needed: []
 infrastructure:
@@ -48,9 +53,9 @@ studies:
 - full-cycle-integration
 at_a_glance:
 - study: savill-hogeweg-1997
-  role: 'Stage 1 — aggregation → mound → slug (3D); building (SPIKE passed)'
+  role: 'Stage 1 — aggregation → mound → slug (3D); CONCLUDED iter 2 — partial reproduction (morphogenesis + crawl reproduce; prestalk sorting an honest negative)'
 - study: maree-phototaxis-1999
-  role: 'Stage 2 — slug phototaxis; planned'
+  role: 'Stage 2 — slug phototaxis (lens mechanism); building (tests drafted, pinning figure targets)'
 - study: maree-fruiting-body-2001
   role: 'Stage 3 — fruiting-body formation; planned'
 - study: maree-culmination-2002

@@ -107,6 +107,12 @@
    "text": "DECIDE iter2 = needs_calibration (honest partial). PASS: camp_wave_period, composition, mean_volume, both load-bearing controls, wave_propagation_and_forward_crawl (NEW). PARTIAL: developmental_sequence (streams only 1/3 seeds). FAIL: prestalk_sorts_to_anterior = HONEST NEGATIVE, not forced: endpoint 0.92 over-shoots [0.15,0.55] AND the J=8/8 no-differential control reproduces it (0.92/0.64/0.78), so it is cohesion pole-clumping with an arbitrary front, not adhesion-driven sorting. Paper says sorting is 'differential adhesion only' -> no un-provided mechanism to add (I3). DEFERRED: group_outpaces_single (Fig-4 harness not built). Supervised checkpoint: next navigate is the user's call (accept honest-negative + build Fig-4 vs keep investigating).",
    "refs": [],
    "at_iteration": 2
+  },
+  {
+   "kind": "ruling",
+   "text": "ACCEPTED (supervised, iter 2): user chose to conclude study #1 as a partial reproduction and move to study #2. Morphogenetic sequence + cAMP-wave/gate mechanism reproduced and controlled; prestalk-anterior sorting is a characterized honest negative (not mechanism-attributable; I3 blocks forcing it). Fig-4 group-vs-single left deferred. Not iterated further; gate stays needs_calibration (honest mixed bar, no overclaim). Loop not marked DONE (that implies a clean pass).",
+   "refs": [],
+   "at_iteration": 2
   }
  ],
  "sourcing": {

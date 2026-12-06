@@ -1,0 +1,22 @@
+{
+ "schema": "model_build_loop/v1",
+ "study": "maree-phototaxis-1999",
+ "question": "Can the migrating CPM slug from study #1 reproduce positive phototaxis \u2014 steering toward a lateral light source because the slug body refracts light to a focus on its distal (far) edge, where the concentrated signal speeds the cAMP scroll wave and curves the migration track toward the light \u2014 as a figure-match to Mar\u00e9e, Panfilov & Hogeweg (Proc. R. Soc. B 266, 1351, 1999)?\n",
+ "state": "AUTHOR",
+ "iteration": 0,
+ "budget": {
+  "max_iterations": 12,
+  "spent": 0
+ },
+ "audit": null,
+ "locked_tests_hash": null,
+ "prereg_record": {
+  "locked_at_iteration": null,
+  "prior_hashes": []
+ },
+ "reopen_count": 0,
+ "last_verdict": null,
+ "spike": null,
+ "history": [],
+ "log": []
+}
