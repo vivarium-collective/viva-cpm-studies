@@ -59,12 +59,20 @@ class CampParams:
     def from_bands_yaml(cls, path=DEFAULT_BANDS) -> "CampParams":
         p = Path(path)
         if not p.exists():
-            p = _find_default()
+            if str(path) != DEFAULT_BANDS:
+                raise FileNotFoundError(f"bands yaml not found: {path}")
+            p = _find_default()  # default path, cwd-independent
         y = yaml.safe_load(p.read_text())
         kp = y["kinetics"]["params"]
         v = lambda n: float(kp[n]["value"])
         sc = y["scaling"]
         tol = y["tolerances"]
+        s_per_step = float(re.search(r"=\s*([\d.]+)\s*s\b", sc["mcs_to_time"]).group(1))
+        um_per_grid = float(re.search(r"=\s*([\d.]+)\s*um", sc["lattice_to_space"]).group(1))
+        # loud guard against a regex mis-parse (sane physical ranges)
+        if not (0.01 <= s_per_step <= 10) or not (0.1 <= um_per_grid <= 100):
+            raise ValueError(f"implausible scaling parsed: {s_per_step} s/step, "
+                             f"{um_per_grid} um/grid")
         return cls(
             C1=v("C1"), C2=v("C2"), C3=v("C3"),
             eps1=v("eps1"), eps2=v("eps2"), eps3=v("eps3"), k=v("k"),
@@ -76,8 +84,7 @@ class CampParams:
             wave_period_min=float(y["wave_period"]["value_min"]),
             wave_period_max=float(y["wave_period"]["value_max"]),
             refractory_period=float(y["refractory_period"]["value"]),
-            s_per_step=float(re.search(r"=\s*([\d.]+)\s*s\b", sc["mcs_to_time"]).group(1)),
-            um_per_grid=float(re.search(r"=\s*([\d.]+)\s*um", sc["lattice_to_space"]).group(1)),
+            s_per_step=s_per_step, um_per_grid=um_per_grid,
             wave_speed_rel=float(tol["wave_speed_rel"]["value"]),
             refractory_rel=float(tol["refractory_rel"]["value"]),
             wave_period_rel=float(tol["wave_period_rel"]["value"]),
@@ -122,19 +129,21 @@ def _laplacian(c, dx):
 
 
 def simulate_1d(init, *, params: CampParams, a=None, D=None, dx=None,
-                dt=None, steps, stride=1):
+                dt=None, steps, stride=1, return_r=False):
     """1D reaction-diffusion (explicit central-difference Laplacian; oracle
     only). Returns frames of c, shape (steps//stride + 1, n); frame j is the
-    state after j*stride steps."""
+    state after j*stride steps. With return_r=True returns (c_frames, r_frames)."""
     D = params.D if D is None else D
     dx = params.dx if dx is None else dx
     dt = params.dt if dt is None else dt
     c = np.array(init, dtype=float); r = np.zeros_like(c)
-    frames = [c.copy()]
+    frames = [c.copy()]; rframes = [r.copy()]
     for i in range(1, steps + 1):
         lap = D * _laplacian(c, dx)
         c, r = excite_step(c, r, params=params, a=a, dt=dt)
         c = c + dt * lap  # diffusion from the pre-step state (operator split)
         if i % stride == 0:
-            frames.append(c.copy())
+            frames.append(c.copy()); rframes.append(r.copy())
+    if return_r:
+        return np.array(frames), np.array(rframes)
     return np.array(frames)
