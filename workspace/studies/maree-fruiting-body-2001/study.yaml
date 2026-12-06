@@ -1,0 +1,148 @@
+schema_version: 3
+name: maree-fruiting-body-2001
+investigation: dictyostelium
+simulator:
+  package: viva-cpm
+  ref: "0.1.3"
+  registry: pypi
+  notes: >
+    Builds on study #1's slug substrate (viva-cpm 0.1.3 + excitable-cAMP /
+    wavefront-chemotaxis + differential adhesion). Adds cell differentiation
+    (prestalk->stalk, prespore->spore, pathfinder tip) and extracellular-matrix
+    (stalk tube + sheath) production. Spatial movie via viva_cpm.viz.
+status: planned
+phase: Design
+title: Marée & Hogeweg 2001 — culmination to a fruiting body (the reverse fountain)
+confidence: Planned
+question: >
+  Can the CPM — building on study #1's slug (periodic cAMP waves + wavefront
+  chemotaxis + differential adhesion) plus cell differentiation and extracellular-
+  matrix production — reproduce Dictyostelium culmination: the "reverse fountain"
+  that transforms a mound/slug into a globule of spores on a slender stalk (Marée &
+  Hogeweg, PNAS 98:3879, 2001; Bull. Math. Biol. 64:327, 2002)?
+hypothesis: >
+  The building blocks from the earlier stages are sufficient: periodic cAMP
+  signaling, differential adhesion, cell differentiation, and ECM production produce
+  culmination with no global gradients or extra chemotaxis modes. Periodic upward
+  chemotactic motion induces PRESSURE WAVES that squeeze the prestalk stalk downward
+  through the cell mass while prespore cells move up into a spore head, and the stalk
+  anchors to the substratum.
+objective: >
+  Add differentiation (prestalk->stalk, prespore->spore, inactive 'pathfinder' tip
+  cells) and ECM/slime to study #1's slug substrate, start from a mound/slug, run
+  culmination, and grade the reverse-fountain geometry and the pressure-wave
+  sufficiency against the papers' figures.
+description: >
+  Stage 3 of the Dictyostelium investigation. Crucially, the culmination mechanism is
+  driven by PERIODICITY (pressure waves from periodic chemotaxis), not by frequency
+  modulation — so the current fixed-period pacemaker foundation is adequate here (this
+  is the opposite of study #2 phototaxis, which needed a frequency lever the kinetics
+  lack). The new physics is cell differentiation + ECM. Reduced scale as in study #1.
+  Figure targets from the paper abstracts (full text is PMC-restricted); pin any exact
+  values before LOCK. Source: Marée & Hogeweg 2001/2002 (PubMed; DOIs in references).
+units_and_time:
+  tick: "1 MCS ~= 0.3 s (inherited from study #1 scaling); no independent calibration"
+  quantities:
+    length: "grid points (~2 um/point, study #1 convention)"
+    cAMP: "dimensionless model units (Panfilov-Winfree excitable medium)"
+    ecm: "dimensionless matrix occupancy (secreted, non-motile)"
+    vertical_flow: "grid points per MCS, signed (+up / -down)"
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-06'
+  criteria:
+    - {test: reverse_fountain_directionality, prior: "prestalk/stalk cells net-move DOWN while prespore cells net-move UP (opposite vertical flows)"}
+    - {test: stalk_elongates_down_and_anchors, prior: "a stalk forms, elongates straight downward, and anchors to the substratum"}
+    - {test: spore_head_on_slender_stalk, prior: "the final form is a spore mass atop a thin stalk (high head/stalk width ratio)"}
+    - {test: periodic_waves_are_load_bearing, prior: "removing the periodic cAMP waves abolishes culmination — the pressure waves are load-bearing"}
+    - {test: stalk_moves_opposite_to_chemotaxis, prior: "the stalk elongates in the direction OPPOSITE to the chemotactically-moving cells (counter-flow)"}
+key_assumptions:
+  - "DRAFT — figure targets are from the 2001/2002 ABSTRACTS (full text PMC-restricted); pin exact values before LOCK."
+  - "Reuses study #1's periodic pacemaker (periodicity, not frequency, drives the pressure waves — adequate here, unlike study #2)."
+  - "Declared (theory, not Marée numbers) until pinned: differentiation rules (prestalk->stalk / prespore->spore / inactive pathfinder tip), ECM secretion + its adhesion/rigidity, and the culmination initial condition (a formed mound/slug)."
+readouts:
+  - name: Vertical cell flows by type
+    identifier: stalk_vz, spore_vz
+    units: grid points per MCS (signed)
+    status: deferred
+    description: "Net vertical velocity of stalk vs spore cells (expect stalk down, spore up)."
+  - name: Stalk geometry
+    identifier: stalk_length, stalk_width, anchored
+    units: grid points; bool
+    status: deferred
+    description: "Stalk length, width, and whether its base reaches/anchors to the substratum."
+  - name: Fruiting-body shape
+    identifier: head_width, stalk_width, aspect
+    units: grid points; ratio
+    status: deferred
+    description: "Spore-head width over stalk width at the end of culmination."
+behavior_tests:
+  - name: reverse_fountain_directionality
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: stalk_vz_minus_spore_vz
+    pass_if: "DRAFT: stalk cells net-move down and spore cells net-move up (opposite signs), clearly separated"
+    cites: [maree2001, maree2002]
+    status: planned
+    result: PENDING
+    paper_reference: "Marée & Hogeweg 2001 (reverse fountain) — pin before lock"
+  - name: stalk_elongates_down_and_anchors
+    classification: ordinal
+    gate_class: acceptance_criterion
+    measure: stalk_length_and_anchor
+    pass_if: "DRAFT: a stalk elongates straight downward and its base reaches the substratum"
+    cites: [maree2002]
+    status: planned
+    result: PENDING
+    paper_reference: "Marée & Hogeweg 2002 (stalk elongation + anchoring)"
+  - name: spore_head_on_slender_stalk
+    classification: ordinal
+    gate_class: acceptance_criterion
+    measure: head_over_stalk_width
+    pass_if: "DRAFT: final form is a spore mass atop a thin stalk (head/stalk width ratio well above 1)"
+    cites: [maree2001, maree2002]
+    status: planned
+    result: PENDING
+    paper_reference: "Marée & Hogeweg 2001/2002 (final morphology)"
+  - name: periodic_waves_are_load_bearing
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: culmination_progress
+    pass_if: "DRAFT: no-wave control fails to culminate (pressure waves load-bearing)"
+    cites: [maree2001]
+    status: planned
+    result: PENDING
+    paper_reference: "mechanism control (study-defined; 2001: periodic motion essential)"
+  - name: stalk_moves_opposite_to_chemotaxis
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: stalk_vs_chemotaxis_direction
+    pass_if: "DRAFT: the stalk elongates opposite to the net chemotactic cell motion (counter-flow)"
+    cites: [maree2002]
+    status: planned
+    result: PENDING
+    paper_reference: "Marée & Hogeweg 2002 (counter-flow signature)"
+conditions:
+  baseline:
+    name: culmination
+    composite: viva_cpm_studies.composites.savill.savill
+    params: {seed: 1}
+    note: >
+      Placeholder substrate — reuses study #1's savill composite so the study
+      loads/renders. The full culmination (periodic waves + chemotaxis + differential
+      adhesion + NEW differentiation + ECM) runs in a dedicated runner, as the cAMP
+      field does in study #1; a maree_culmination composite will replace this once built.
+  model_settings:
+    - name: no_wave
+      description: "Control — pacemaker off (no periodic cAMP waves); expect no culmination."
+    - name: no_ecm
+      description: "Control — ECM production off; expect no stable stalk."
+runs: []
+gate_status: not_run
+findings: []
+conclusion: >
+  Planned. Stage 3: reproduce Dictyostelium culmination (the reverse fountain) by adding
+  cell differentiation + ECM to study #1's slug substrate. The periodic-pressure-wave
+  mechanism means the existing pacemaker foundation is adequate (no rebuild). Next: a
+  feasibility SPIKE — can the foundation + differentiation + ECM express a downward
+  stalk + upward spore head? — before LOCK. Source: Marée & Hogeweg 2001/2002 (PubMed).

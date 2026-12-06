@@ -1,0 +1,22 @@
+{
+ "schema": "model_build_loop/v1",
+ "study": "maree-fruiting-body-2001",
+ "question": "Can the CPM \u2014 building on study #1's slug (periodic cAMP waves + wavefront chemotaxis + differential adhesion) plus cell differentiation and extracellular- matrix production \u2014 reproduce Dictyostelium culmination: the \"reverse fountain\" that transforms a mound/slug into a globule of spores on a slender stalk (Mar\u00e9e & Hogeweg, PNAS 98:3879, 2001; Bull. Math. Biol. 64:327, 2002)?\n",
+ "state": "AUTHOR",
+ "iteration": 0,
+ "budget": {
+  "max_iterations": 12,
+  "spent": 0
+ },
+ "audit": null,
+ "locked_tests_hash": null,
+ "prereg_record": {
+  "locked_at_iteration": null,
+  "prior_hashes": []
+ },
+ "reopen_count": 0,
+ "last_verdict": null,
+ "spike": null,
+ "history": [],
+ "log": []
+}
