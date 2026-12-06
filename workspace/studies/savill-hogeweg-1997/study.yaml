@@ -59,6 +59,7 @@ key_assumptions:
   - "Modeling decisions the paper leaves open, declared as theory (not Savill numbers): adhesion matrix J(cell,medium)=8, homotypic < heterotypic (prestalk-prestalk/autocycling=2, prespore-prespore=3, prestalk-prespore/autocycling-prespore=6); volume stiffness lambda_V=5; target volume 48; temperature 4; chemotaxis strength 500; pacemaker radius 3, period 1200 MCS; reduced lattice 48x48x28, 64 cells."
   - "Refractory 'twin' cell types (codes 4,5) carry the prestalk/prespore contact energies while a cell is in its refractory phase, because the chemotaxis gate toggles each cell's type each wave."
   - "'Anterior region' for the sorting metric is a declared choice (no slug axis exists during the mound phase) — see limitations."
+  - "Slug-stage decisions, declared as theory (not Savill numbers): differential cell-medium adhesion J(prestalk,medium)=6 < J(prespore,medium)=9 (surface tension gamma_prestalk 5 < gamma_prespore 7.5, homotypic < heterotypic preserved); gravity on at MCS 8000, strength 2 (a -y topple lasting ~1000 MCS, then -z only); the cAMP pacemaker follows the autocycling cells after onset (a fixed ground site would be left behind by the slug)."
 readouts:
   - name: Aggregation progress
     identifier: mean_dist_to_centre, centre_occupancy, centre_zextent
@@ -88,8 +89,8 @@ readouts:
   - name: Slug motion and wave direction
     identifier: slug_com_displacement, wave_axis_direction
     units: grid points; sign
-    status: deferred
-    description: "Net slug centre-of-mass displacement and cAMP wave propagation direction — requires the gravity/slug stage (not yet built)."
+    status: measured
+    description: "Net slug centre-of-mass displacement (8.8 voxels forward, seed 1) and anterior->posterior cAMP wave propagation (3/3 seeds), from the gravity/slug stage."
   - name: Group vs single speed
     identifier: group_speed, single_speed
     units: grid points per MCS vs J
@@ -105,7 +106,7 @@ behavior_tests:
     status: partial
     result: PARTIAL
     paper_reference: "Fig 1(a-f), Fig 2, Sec 3-4"
-    note: "Reachable portion holds but marginally — streams detected at sample 74, mound at 76 (40 MCS apart); the model gives a broad inward radial front rather than discrete streams. Fall->slug not yet built (needs gravity)."
+    note: "Full sequence now in order: mound at MCS 1500, fall at 8760 (gravity on), slug from 11000 (seed 1). PARTIAL only on streams — the model gives a broad inward radial front, detected as discrete streams in just 1/3 seeds (seed 3)."
   - name: camp_wave_period
     classification: quantitative_band
     gate_class: acceptance_criterion
@@ -152,17 +153,17 @@ behavior_tests:
     status: failed
     result: FAIL
     paper_reference: "Fig 5 (graph-read; 'anterior end' undefined -> declared region)"
-    note: "Anterior fraction 0.33 -> 0.29, i.e. at chance (1/3). Sorting not reproduced at this scale/duration and without a slug axis. Diagnosis + navigate pending."
+    note: "Slug-stage endpoint 0.92 (seeds 2-3: 0.82, 0.61) over-shoots the [0.15,0.55] band AND is not mechanism-attributable: the J=8/8 no-differential control reproduces it (0.92/0.64/0.78) and so does the no-wave arm (0.92). Cohesion pole-clumping with an arbitrary front, not adhesion-driven sorting; the COM-derived slug axis is also partly circular. Honest negative (see F-02)."
   - name: wave_propagation_and_forward_crawl
     classification: ordinal
     gate_class: acceptance_criterion
     measure: slug_com_displacement
     pass_if: "cAMP waves run anterior->posterior and the slug has a net forward displacement"
     cites: [savill1997]
-    status: deferred
-    result: DEFERRED
+    status: passed
+    result: PASS
     paper_reference: "Sec 6 p.233"
-    note: "Needs the gravity/slug stage (not yet built)."
+    note: "cAMP waves run anterior->posterior in 3/3 seeds (4 waves, posterior lag +177 MCS) and the slug nets a forward COM displacement of 8.8 voxels (10.2, 16.7 in seeds 2-3), about two cell diameters."
   - name: waves_gate_are_load_bearing_vs_no_wave
     classification: directional
     gate_class: acceptance_criterion
@@ -172,7 +173,7 @@ behavior_tests:
     status: passed
     result: PASS
     paper_reference: "mechanism control (study-defined, grounds the cAMP-wave claim)"
-    note: "Baseline +0.381 vs no_wave +0.102 (seed 1, 6000 MCS)."
+    note: "Baseline +0.362 vs no_wave +0.151 (seed 1, first 6000 MCS of the slug-build re-run)."
   - name: waves_gate_are_load_bearing_vs_ungated
     classification: directional
     gate_class: acceptance_criterion
@@ -182,7 +183,7 @@ behavior_tests:
     status: passed
     result: PASS
     paper_reference: "mechanism control (study-defined, grounds the wavefront-gate claim)"
-    note: "Baseline +0.381 vs ungated -0.142 (ungated cells disperse)."
+    note: "Baseline +0.362 vs ungated +0.016 (seed 1, first 6000 MCS of the slug-build re-run)."
 conditions:
   baseline:
     name: baseline
@@ -205,7 +206,7 @@ runs:
   - run_id: savill-aggregation-01
     name: Savill aggregation, 3-condition (seed 1, 6000 MCS)
     status: completed
-    canonical: true
+    canonical: false
     timestamp: '2026-12-06'
     seeds: [1]
     emitter: workspace/foundation_movie/savill_runs/ (npz) + savill_contract.html
@@ -219,43 +220,79 @@ runs:
       prestalk_sorts_to_anterior: {result: FAIL, measured_value: 0.29, notes: "0.33->0.29, at chance; sorting not reproduced"}
       wave_propagation_and_forward_crawl: {result: DEFERRED, notes: "needs gravity/slug stage"}
       group_outpaces_single: {result: DEFERRED, notes: "Fig-4 harness not built"}
+  - run_id: savill-slug-01
+    name: Savill slug stage, 3-condition (seed 1 canonical; seeds 2-3 on baseline + J8/8 control; 16000 MCS)
+    status: completed
+    canonical: true
+    timestamp: '2026-12-06'
+    seeds: [1, 2, 3]
+    emitter: workspace/foundation_movie/savill_runs/ (npz) + savill_slug.html (movie)
+    outcomes:
+      camp_wave_period: {result: PASS, measured_value: 6.0, notes: "min/wave, in [5.3,8.9]"}
+      initial_composition_ratio: {result: PASS, measured_value: 0.20, notes: "12 prestalk : 48 prespore; 4 autocycling"}
+      mean_cell_volume_below_target: {result: PASS, measured_value: 0.943, notes: "fraction of target V=48"}
+      waves_gate_are_load_bearing_vs_no_wave: {result: PASS, measured_value: 0.362, notes: "baseline gain vs no_wave +0.151 (first 6000 MCS)"}
+      waves_gate_are_load_bearing_vs_ungated: {result: PASS, measured_value: 0.362, notes: "baseline gain vs ungated +0.016 (first 6000 MCS)"}
+      developmental_sequence_in_order: {result: PARTIAL, notes: "mound 1500 -> fall 8760 -> slug 11000 in order; streams undetected seeds 1-2 (seed 3 detects them)"}
+      prestalk_sorts_to_anterior: {result: FAIL, measured_value: 0.92, notes: "over-band AND reproduced by the J=8/8 no-differential control (0.92/0.64/0.78) + the no-wave arm (0.92) -> not mechanism-attributable"}
+      wave_propagation_and_forward_crawl: {result: PASS, measured_value: 8.8, notes: "anterior->posterior waves 3/3 seeds; forward COM displacement 8.8 voxels (~2 cell diameters)"}
+      group_outpaces_single: {result: DEFERRED, notes: "Fig-4 harness not built"}
 gate_status: needs_calibration
 claim: >
-  The aggregation stage reproduces: cells stream into a single central mound and
-  the cAMP waves plus the wavefront gate are load-bearing (baseline +0.381 centre
-  occupancy vs +0.102 no-wave and -0.142 ungated), with wave period 6.0 min,
-  mean volume 0.94 of target, and a 1:4 prestalk:prespore composition all in band.
-  Prestalk sorting to the anterior is not reproduced (fraction at chance), and the
-  slug stage and the group-vs-single experiment are not yet built.
+  The morphogenetic sequence reproduces: cells stream into a single central mound,
+  the mound topples under gravity, and the aggregate crawls as a slug with a net
+  forward displacement (~2 cell diameters) led by anterior->posterior cAMP waves
+  (3/3 seeds). The cAMP waves plus the wavefront gate are load-bearing over
+  differential adhesion alone (baseline +0.362 centre occupancy vs +0.151 no-wave,
+  +0.016 ungated), with wave period 6.0 min, mean volume 0.94 of target, and a 1:4
+  composition all in band. Prestalk sorting to the anterior is NOT reproduced from
+  the provided mechanism: the endpoint over-shoots the paper's partial band and is
+  reproduced equally by a no-differential-adhesion control, so it is cohesion
+  pole-clumping with an arbitrary front, not adhesion-driven sorting.
 limitations:
-  - "Single seed so far; the load-bearing contrast needs the >=20/arm ensemble + rank test the rigor checklist specifies before the mechanism claim is final."
+  - "Seed coverage is uneven: seed 1 ran all conditions at 16000 MCS; seeds 2-3 ran only the baseline + the J=8/8 control. The load-bearing and sorting contrasts still need the >=20/arm ensemble + rank test the rigor checklist specifies."
   - "Reduced scale (64 cells vs 832); composition and bands are tested, absolute cell count is not."
-  - "'Anterior region' is ill-defined during the mound phase (no slug axis). The sorting metric likely needs the slug stage to be meaningful — a structural gap, not just calibration."
-  - "Sequence gives a broad inward radial front, not the paper's discrete streams."
+  - "The slug axis is derived from COM displacement, so the anterior-fraction metric is partly circular with where the prestalk clump sits — the readout cannot cleanly separate 'sorted to the front' from 'clumped at a pole we then call the front'."
+  - "Sequence gives a broad inward radial front, not the paper's discrete streams (detected in only 1/3 seeds); stream detection regressed slightly under the slug refactor."
 findings:
   - id: F-01
     kind: computational
     status: confirms
-    statement: "cAMP waves + wavefront-gated chemotaxis drive aggregation into a single mound, and are load-bearing over differential adhesion alone (baseline centre-occupancy gain +0.381 vs +0.102 no-wave, -0.142 ungated)."
+    statement: "cAMP waves + wavefront-gated chemotaxis drive aggregation into a single mound, and are load-bearing over differential adhesion alone (baseline centre-occupancy gain +0.362 vs +0.151 no-wave, +0.016 ungated)."
+  - id: F-03
+    kind: computational
+    status: confirms
+    statement: >
+      The gravity-driven slug stage reproduces the paper's migration motif: the mound
+      topples (fall at MCS 8760) and crawls as a slug (from MCS 11000) with a net
+      forward centre-of-mass displacement of ~8.8 voxels (10.2, 16.7 in seeds 2-3),
+      led by cAMP waves that run anterior->posterior in all three seeds (4 waves,
+      posterior lag +177 MCS). The sequence mound->fall->slug is in order in 3/3 seeds.
   - id: F-02
     kind: computational
     status: open
     statement: >
-      Prestalk sorting is not reproduced and in fact runs backward: at 15000 MCS
-      (2 seeds) prespore cells take the core and climb while prestalk stay lower and
-      peripheral (prestalk-minus-prespore mean-z -0.87/-1.78; seed 2 ~ -4.8 sigma vs a
-      label-shuffle null). The diagnostic MEASURE (commit 58b8dee) ruled out a metric
-      artifact (tip and radial measures agree). Leading diagnosis: the scene sets an
-      EQUAL cell-medium adhesion J(cell,medium)=8 for both prestalk and prespore, which
-      removes the surface-tension asymmetry (gamma = J_{t1,M}+J_{t2,M}-J_{t1,t2}) that
-      the paper's differential adhesion uses to sort the types. Savill states sorting is
-      'differential adhesion only' (Sec 5), so the I3-compliant fix is the paper's actual
-      DIFFERENTIAL J matrix (J_{k,M} != J_{p,M}), not a new mechanism — blocked on the
-      paper's exact J values (Open decision #1: ambiguous in the PDF scan).
+      Prestalk-anterior sorting is NOT reproduced from the provided differential
+      adhesion, now tested with the slug stage present. The slug-stage endpoint (0.92;
+      seeds 2-3 0.82, 0.61) over-shoots the paper's partial band [0.15,0.55], and
+      crucially the J=8/8 no-differential-adhesion control reproduces it (0.92/0.64/0.78)
+      as does the no-wave arm (0.92). Prestalk (strongest cohesion) clump at one slug
+      pole and which pole reads as 'front' is ~a coin flip; sweeping the differential J
+      moves the clump (J(5,10)->0.25 rear, J(6,11)->0.47) but never toward an
+      attributable anterior enrichment. Savill states sorting is 'differential adhesion
+      only' (Sec 5), so there is no un-provided mechanism to add (I3). Honest reading: at
+      this scale the provided mechanism produces cohesion-driven pole-clumping, not the
+      paper's prestalk-anterior sorting. The anterior metric is also partly circular
+      (slug axis from COM displacement) and would need a non-circular definition to
+      measure sorting cleanly even if a mechanism produced it.
 conclusion: >
-  In progress. The aggregation stage of Savill & Hogeweg 1997 reproduces with the
-  provided mechanisms, and a controls contrast confirms the cAMP waves and the
-  wavefront gate carry the aggregation (not adhesion alone). Three quantitative
-  bands (wave period, mean volume, composition) are in range. Prestalk sorting is
-  an honest open question, and the slug stage and group-vs-single experiment are
-  not yet built — the next navigate step.
+  In progress. The morphogenetic sequence of Savill & Hogeweg 1997 — streaming into a
+  single mound, gravity-driven fall, and a forward-crawling slug led by anterior->
+  posterior cAMP waves — reproduces with the provided mechanisms, and a controls
+  contrast confirms the waves + gate carry the aggregation (not adhesion alone). The
+  three quantitative bands are in range. The one claim that does not reproduce is
+  prestalk-anterior sorting: with the provided differential adhesion it over-shoots
+  the paper's partial result and is reproduced by a no-differential control, i.e. it
+  is cohesion pole-clumping with an arbitrary front, not adhesion-driven sorting — an
+  honest negative recorded rather than forced. Remaining: the Fig-4 group-vs-single
+  experiment (deferred, harness not built).
