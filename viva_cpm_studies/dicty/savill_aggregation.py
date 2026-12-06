@@ -56,6 +56,8 @@ Fig 1 caption J list is ambiguous in the PDF, Open decision #1)
 """
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 
 from viva_cpm.cpm_core import World
@@ -158,21 +160,45 @@ def self_organized_type_a(params):
             PRESPORE: params.a_relay, PRESPORE_REFR: params.a_relay}
 
 
+# Stage-2 self-organized defaults: the autocycling nucleus must be a SOLID slab of
+# at least ~8 voxels across to re-excite against the engine's 3-D diffusive loss
+# (~0.44/MCS leaving each site); a single small cell / a plus-of-small-cells with
+# gaps fires once and quenches. With a solid slab the oscillator sustains a periodic
+# train, but the 3-D emergent period is diffusion-recharge-dominated (~6500 MCS,
+# ~4.7x the 0-D ~1353 MCS) and is INSENSITIVE to nucleus size. Scaling the recovery
+# rate eps (`eps_scale`) shortens that period into a usable range while keeping full
+# amplitude + propagation (eps x4 -> ~2019 MCS, ~8 waves/15k; x6 -> ~1524 MCS). eps
+# is scaled ONLY on the self-organized field; the chemotaxis gate (c_th, r_th) and
+# a_osc/a_relay are unchanged, and D is NOT touched (wave speed stays faithful).
+NUCLEUS_SIZE = 12          # solid AUTO slab footprint (voxels); >=8 sustains
+EPS_SCALE = 4.0            # recovery-rate multiplier -> period ~2019 MCS
+
+
 def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             n_prestalk=12, n_prespore=48, n_autocycling=4,
                             period=PERIOD, gated=True, pace=True,
                             j_km=None, j_pm=None, follow_after=None,
-                            self_organized=False, a_medium=None):
+                            self_organized=False, a_medium=None,
+                            nucleus_size=NUCLEUS_SIZE, eps_scale=EPS_SCALE):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type).
 
     ``self_organized=True`` drives the cAMP medium from the cells (per-site `a` by
-    type; autocycling cells = autonomous oscillators seed the waves) and registers
-    NO external pacemaker; ``pace`` is then ignored for wave driving. Default False
-    keeps the fixed-period pacemaker (study #1 behaviour)."""
+    type) and registers NO external pacemaker; ``pace`` is then ignored for wave
+    driving. The autocycling lineage is seeded as ONE solid ``nucleus_size``-wide
+    AUTO slab (a sustaining oscillator nucleus; the small scattered AUTO cells are
+    skipped), and the field's recovery rate eps is scaled by ``eps_scale`` to bring
+    the emergent period into a usable range. Default False keeps the fixed-period
+    pacemaker (study #1 behaviour) with the eps/nucleus knobs inert."""
     nx, ny, nz = lattice
     params = params or CampParams.from_bands_yaml()
+    # eps-scaled copy for the self-organized field only (a_osc/a_relay/gates kept)
+    params_field = params
+    if self_organized and eps_scale != 1.0:
+        params_field = dataclasses.replace(
+            params, eps1=params.eps1 * eps_scale, eps2=params.eps2 * eps_scale,
+            eps3=params.eps3 * eps_scale)
     w = World((nx, ny, nz), "noflux", 6, TEMP)
-    type_a = self_organized_type_a(params) if self_organized else None
+    type_a = self_organized_type_a(params_field) if self_organized else None
     # FINDING (validation): a strictly NON-EXCITABLE (absorbing) medium kills the
     # waves -- the engine's diffusion (~0.44/MCS leaving each site) bleeds the
     # autocycling oscillator's output into the absorbing medium before it can spike,
@@ -183,13 +209,32 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
     # the medium remains relay-conductive. Pass a_medium explicitly to override.
     if self_organized and a_medium is None:
         a_medium = params.a_relay
-    ef = ExcitableField.create(w, "camp", params, a=params.a_relay,
+    ef = ExcitableField.create(w, "camp", params_field, a=params_field.a_relay,
                                self_organized=self_organized, type_a=type_a,
                                a_medium=a_medium)
     placements, (ci, cj) = _placements(lattice, seed, n_prestalk, n_prespore,
                                        n_autocycling)
+    cx, cy = ORIGIN + ci * PITCH + BLOCK[0] // 2, ORIGIN + cj * PITCH + BLOCK[1] // 2
     ids = {AUTO: [], PRESTALK: [], PRESPORE: []}
-    for (i, j), t in placements:
+    if self_organized:
+        # ONE solid AUTO slab nucleus at centre (sustaining oscillator); skip the
+        # scattered small AUTO cells and any prestalk/prespore overlapping the slab.
+        L = int(nucleus_size)
+        sx0, sy0, sx1, sy1 = cx - L // 2, cy - L // 2, cx - L // 2 + L, cy - L // 2 + L
+        acid = w.add_cell(AUTO, float(L * L * BLOCK[2]), LAMBDA_V, S_TARGET, LAMBDA_S)
+        w.seed_block(acid, sx0, sy0, 0, sx1, sy1, BLOCK[2])
+        ids[AUTO].append(acid)
+        seed_list = []
+        for (i, j), t in placements:
+            if t == AUTO:
+                continue
+            bx0, by0 = ORIGIN + i * PITCH, ORIGIN + j * PITCH
+            if bx0 < sx1 and bx0 + BLOCK[0] > sx0 and by0 < sy1 and by0 + BLOCK[1] > sy0:
+                continue  # overlaps the nucleus slab
+            seed_list.append(((i, j), t))
+    else:
+        seed_list = placements
+    for (i, j), t in seed_list:
         cid = w.add_cell(t, V_TARGET, LAMBDA_V, S_TARGET, LAMBDA_S)
         x0, y0 = ORIGIN + i * PITCH, ORIGIN + j * PITCH
         w.seed_block(cid, x0, y0, 0, x0 + BLOCK[0], y0 + BLOCK[1], BLOCK[2])
@@ -198,7 +243,6 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
         for b in range(a, 6):
             w.set_contact(a, b, _J(a, b, j_km, j_pm))
     w.finalize(seed)
-    cx, cy = ORIGIN + ci * PITCH + BLOCK[0] // 2, ORIGIN + cj * PITCH + BLOCK[1] // 2
     # External pacemaker only in fixed-clock mode. Self-organized mode drives the
     # waves from the autocycling oscillator cells, so it registers no pacemaker
     # (pace=False here is still honoured as the no-cell-oscillation control if the

@@ -58,7 +58,10 @@ def validate_static(*, seed=1, mcs=6000, sample_every=4, radii=(0, 4, 8, 12, 16)
     pk = np.nonzero((centre[1:-1] > centre[:-2]) & (centre[1:-1] >= centre[2:])
                     & (centre[1:-1] > 0.5))[0] + 1
     peak_period = float(np.diff(steps_arr[pk]).mean()) if len(pk) > 1 else float("nan")
-    if not np.isfinite(period):
+    n_waves = int(len(pk))
+    # the suprathreshold-peak period is robust for relaxation spikes; the half-range
+    # crossing metric mis-fires on multi-scale self-organized signals, so prefer it.
+    if np.isfinite(peak_period):
         period = peak_period
     # first arrival = first upward crossing of a fixed level at each radius
     level = 0.3
@@ -70,7 +73,7 @@ def validate_static(*, seed=1, mcs=6000, sample_every=4, radii=(0, 4, 8, 12, 16)
         meanc[r] = float(s.mean())
     arr = [arrival[r] for r in radii if arrival[r] is not None]
     radiates = len(arr) >= 2 and all(b >= a for a, b in zip(arr, arr[1:])) and arr[-1] > arr[0]
-    return {"period_mcs": period, "peak_period_mcs": peak_period,
+    return {"period_mcs": period, "peak_period_mcs": peak_period, "n_waves": n_waves,
             "arrival_mcs": arrival, "mean_c": meanc, "radii": list(radii),
             "radiates": bool(radiates), "c_amp": float(centre.max() - centre.min()),
             "c_max_far": float(np.max(series[radii[-1]]))}
@@ -97,7 +100,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     st = validate_static(seed=a.seed, mcs=a.static_mcs)
     print(f"[static s{a.seed}] self-organized period {st['period_mcs']:.0f} MCS "
-          f"({st['period_mcs']*0.3/60:.2f} min) | c amplitude {st['c_amp']:.2f} | "
+          f"({st['period_mcs']*0.3/60:.2f} min) | n_waves {st['n_waves']} | c amplitude {st['c_amp']:.2f} | "
           f"radiates {st['radiates']} | arrival(MCS) by radius {st['arrival_mcs']} | "
           f"mean c by radius {{{', '.join(f'{r}:{st['mean_c'][r]:.2f}' for r in st['radii'])}}}",
           flush=True)
