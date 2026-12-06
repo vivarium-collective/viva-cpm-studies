@@ -55,7 +55,6 @@ class CampParams:
     refractory_rel: float
     wave_period_rel: float
     c_th: float = 0.05              # chemotaxis gate: c above threshold
-    chemotaxis_strength: float = 200.0  # published mu (Maree); not a viva-cpm lambda
 
     @classmethod
     def from_bands_yaml(cls, path=DEFAULT_BANDS) -> "CampParams":
@@ -91,7 +90,6 @@ class CampParams:
             refractory_rel=float(tol["refractory_rel"]["value"]),
             wave_period_rel=float(tol["wave_period_rel"]["value"]),
             c_th=v("c_th"),
-            chemotaxis_strength=float(y["chemotaxis_strength"]["value"]),
         )
 
 

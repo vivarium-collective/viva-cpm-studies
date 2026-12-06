@@ -11,7 +11,8 @@ v = mean of the medium's site-indexed refractory array `ef.v` over the same
 pixels (pixels from world.snapshot(), site index = x + y*nx + z*nx*ny).
 
 `gated=False` is the knockout control: cells are always responsive and chase
-the whole wave including its back, so front/back displacements cancel.
+the whole wave including its back, so the front's pull toward the source is outweighed by the back's push
+away: the net REVERSES (outward) rather than cancelling.
 """
 from __future__ import annotations
 
