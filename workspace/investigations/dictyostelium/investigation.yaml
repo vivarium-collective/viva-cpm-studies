@@ -28,7 +28,12 @@ executive:
     partial reproduction (morphogenetic sequence + cAMP-wave/gate mechanism + forward
     slug crawl reproduce and are controlled; prestalk-anterior sorting is a characterized
     honest negative — a no-differential-adhesion control reproduces it, so it is cohesion
-    pole-clumping not adhesion sorting). Study #2 (phototaxis) building — tests drafted.
+    pole-clumping not adhesion sorting). Study #2 (phototaxis) CONCLUDED — honest negative:
+    the optical lens reproduces faithfully, but frequency-based steering is not expressible
+    with the Hogeweg-school Pushchino kinetics (Stage-0 crux probe: <=5% frequency headroom),
+    so a faithful reproduction needs a different excitable model. Foundation finding: the
+    fixed-period pacemaker limits scroll-wave studies; the self-organized-waves question
+    re-opens on its own terms for studies #3/#4.
   verdict_status: in-progress
   decisions_needed: []
 infrastructure:
@@ -55,7 +60,7 @@ at_a_glance:
 - study: savill-hogeweg-1997
   role: 'Stage 1 — aggregation → mound → slug (3D); CONCLUDED iter 2 — partial reproduction (morphogenesis + crawl reproduce; prestalk sorting an honest negative)'
 - study: maree-phototaxis-1999
-  role: 'Stage 2 — slug phototaxis (lens mechanism); building (tests drafted, pinning figure targets)'
+  role: 'Stage 2 — slug phototaxis (lens mechanism); CONCLUDED — honest negative (optical lens reproduces; frequency-steering not expressible with the Pushchino kinetics, Stage-0-quantified ≤5% headroom)'
 - study: maree-fruiting-body-2001
   role: 'Stage 3 — fruiting-body formation; planned'
 - study: maree-culmination-2002

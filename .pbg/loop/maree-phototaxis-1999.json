@@ -2,7 +2,7 @@
  "schema": "model_build_loop/v1",
  "study": "maree-phototaxis-1999",
  "question": "Can the migrating CPM slug from study #1 reproduce positive phototaxis \u2014 steering toward a lateral light source because the slug body refracts light to a focus on its distal (far) edge, where the concentrated signal speeds the cAMP scroll wave and curves the migration track toward the light \u2014 as a figure-match to Mar\u00e9e, Panfilov & Hogeweg (Proc. R. Soc. B 266, 1351, 1999)?\n",
- "state": "SPIKE",
+ "state": "GIVE_UP",
  "iteration": 0,
  "budget": {
   "max_iterations": 12,
@@ -15,7 +15,10 @@
   "prior_hashes": []
  },
  "reopen_count": 0,
- "last_verdict": null,
+ "last_verdict": {
+  "roll_up": "not_expressible",
+  "gate": "fail"
+ },
  "spike": {
   "expressible": false,
   "artifact": {
@@ -39,6 +42,12 @@
   {
    "kind": "ruling",
    "text": "RE-SPIKE (commit 7c7fe07): EXPRESSIBLE=NO, diagnosed architectural root cause. Coherence FIXED (topple along the beam axis -> distal focus emerges across 3 seeds, com_frac 0.78/0.75/0.91). MIDDLE LINK DEAD: focused light gives no distal cAMP speed-up (firing ratio 1.00, phase lag ~0) even after fixing a wiring sign bug (light must LOWER the Panfilov excitability param a, not raise it) and raising coupling to a declared 0.2. ROOT CAUSE: the foundation drives cAMP with a FIXED-PERIOD external pacemaker (1200 MCS) that entrains the whole slug; a 0D sweep shows the autonomous period at max excitability is ~1288-1352 MCS > 1200, so a lit patch cannot outrun the pacemaker -> no asymmetry possible. The paper needs a SELF-ORGANIZED scroll wave + kinetics where higher excitability SHORTENS the period. Steering FAILS (lit-dark sub-voxel; lit_rev == lit; migration is gravity/topple-driven). This foundation gap also blocks studies #3/#4 (fruiting/culmination are scroll-wave based). Not a tuning fix. Per I0 do NOT lock. Supervised decision: foundation upgrade vs reframe #2.",
+   "refs": [],
+   "at_iteration": 0
+  },
+  {
+   "kind": "ruling",
+   "text": "STAGE-0 crux probe (inline, 0D/1D on camp_kinetics; no architecture change). VERDICT: the two-variable Panfilov-Pertsov (Pushchino) kinetics canNOT deliver a usable excitability->frequency range, so frequency-based light-steering is NOT expressible with the Hogeweg-school model even after a full self-organized rebuild. Evidence: (Q1) a_osc=-0.1 self-oscillates (period ~1353 steps); a_relay=0.1 is quiescent/excitable (good). (Q2) period only LENGTHENS as a rises toward relay (1353->1669), quiescent at a>=0. (Q2c) pushing a BELOW a_osc (more excitable than ambient, i.e. unclamped) shortens period by at most ~5% (min 1288 steps @ a=-0.2), NON-monotonic (reverses by -0.25, period 1857 @ -0.4, breaks @ -0.5). (Q2b) eps2 x3 shortens only ~3%. So the spike's a_osc clamp was not the main blocker; the kinetics lack the frequency lever. A faithful frequency-steering phototaxis would need a DIFFERENT excitable model (e.g. Martiel-Goldbeter cAMP / tuned FitzHugh-Nagumo) = large + uncertain + departs from Maree's actual model. OPEN alternative (not yet tested): Maree's coupling may bias wave INITIATION/direction, not frequency -> a different (lighter) probe on the existing medium. RECOMMENDATION: do NOT do the big new-kinetics rebuild; bank #2 as a kinetically-quantified honest negative, or run one cheap non-frequency coupling probe first.",
    "refs": [],
    "at_iteration": 0
   }
