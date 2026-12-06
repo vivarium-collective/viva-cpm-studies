@@ -2,7 +2,7 @@
  "schema": "model_build_loop/v1",
  "study": "maree-phototaxis-1999",
  "question": "Can the migrating CPM slug from study #1 reproduce positive phototaxis \u2014 steering toward a lateral light source because the slug body refracts light to a focus on its distal (far) edge, where the concentrated signal speeds the cAMP scroll wave and curves the migration track toward the light \u2014 as a figure-match to Mar\u00e9e, Panfilov & Hogeweg (Proc. R. Soc. B 266, 1351, 1999)?\n",
- "state": "AUTHOR",
+ "state": "SPIKE",
  "iteration": 0,
  "budget": {
   "max_iterations": 12,
@@ -16,7 +16,31 @@
  },
  "reopen_count": 0,
  "last_verdict": null,
- "spike": null,
+ "spike": {
+  "expressible": false,
+  "artifact": {
+   "commit": "ca5c7a0",
+   "movie": "workspace/foundation_movie/phototaxis_runs/phototaxis_lit_s1.html",
+   "optics": "lens->distal-focus wired + emergent (clean ellipsoid 72% distal; seed1 compact slug 91% distal)",
+   "steering_turn_lit_minus_dark_vox": [
+    0.19,
+    -0.82
+   ],
+   "coupling": 0.1,
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  "note": "PARTIAL/negative spike: the optics (lens -> distal focus -> cAMP excitability gain) is expressible and faithful, but the HEADLINE phototaxis steering is NOT demonstrated at the 48^3 reduced scale. Two blockers: (a) gravity topple often yields a floor-spreading blob, not a coherent oriented slug (seed 2 focus fails, com_frac 0.22), so the lens has no body to converge into; (b) even with a compact slug + distal focus (seed 1), net lightward drift lit-dark = +0.19 vox < the slug's natural wander -> no measurable turn. The causal middle link (focused light -> cAMP wave speedup -> turn) was NOT measured (only the light field + mask were recorded). Per I0, do NOT lock. Feasibility fix needed first: a coherent oriented slug (larger/taller or confined box) + a measured cAMP-asymmetry check, before re-probing steering."
+ },
  "history": [],
- "log": []
+ "log": [
+  {
+   "kind": "ruling",
+   "text": "RE-SPIKE (commit 7c7fe07): EXPRESSIBLE=NO, diagnosed architectural root cause. Coherence FIXED (topple along the beam axis -> distal focus emerges across 3 seeds, com_frac 0.78/0.75/0.91). MIDDLE LINK DEAD: focused light gives no distal cAMP speed-up (firing ratio 1.00, phase lag ~0) even after fixing a wiring sign bug (light must LOWER the Panfilov excitability param a, not raise it) and raising coupling to a declared 0.2. ROOT CAUSE: the foundation drives cAMP with a FIXED-PERIOD external pacemaker (1200 MCS) that entrains the whole slug; a 0D sweep shows the autonomous period at max excitability is ~1288-1352 MCS > 1200, so a lit patch cannot outrun the pacemaker -> no asymmetry possible. The paper needs a SELF-ORGANIZED scroll wave + kinetics where higher excitability SHORTENS the period. Steering FAILS (lit-dark sub-voxel; lit_rev == lit; migration is gravity/topple-driven). This foundation gap also blocks studies #3/#4 (fruiting/culmination are scroll-wave based). Not a tuning fix. Per I0 do NOT lock. Supervised decision: foundation upgrade vs reframe #2.",
+   "refs": [],
+   "at_iteration": 0
+  }
+ ]
 }
