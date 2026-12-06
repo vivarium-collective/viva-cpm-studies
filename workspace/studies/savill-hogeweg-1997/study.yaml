@@ -240,7 +240,18 @@ findings:
   - id: F-02
     kind: computational
     status: open
-    statement: "Prestalk sorting to the anterior is not reproduced at this scale/duration (anterior fraction 0.33->0.29, at chance). Open: likely requires the slug stage (a defined anterior axis) and/or longer duration — to be diagnosed in navigate."
+    statement: >
+      Prestalk sorting is not reproduced and in fact runs backward: at 15000 MCS
+      (2 seeds) prespore cells take the core and climb while prestalk stay lower and
+      peripheral (prestalk-minus-prespore mean-z -0.87/-1.78; seed 2 ~ -4.8 sigma vs a
+      label-shuffle null). The diagnostic MEASURE (commit 58b8dee) ruled out a metric
+      artifact (tip and radial measures agree). Leading diagnosis: the scene sets an
+      EQUAL cell-medium adhesion J(cell,medium)=8 for both prestalk and prespore, which
+      removes the surface-tension asymmetry (gamma = J_{t1,M}+J_{t2,M}-J_{t1,t2}) that
+      the paper's differential adhesion uses to sort the types. Savill states sorting is
+      'differential adhesion only' (Sec 5), so the I3-compliant fix is the paper's actual
+      DIFFERENTIAL J matrix (J_{k,M} != J_{p,M}), not a new mechanism — blocked on the
+      paper's exact J values (Open decision #1: ambiguous in the PDF scan).
 conclusion: >
   In progress. The aggregation stage of Savill & Hogeweg 1997 reproduces with the
   provided mechanisms, and a controls contrast confirms the cAMP waves and the
