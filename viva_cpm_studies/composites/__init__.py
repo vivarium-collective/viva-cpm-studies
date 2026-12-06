@@ -15,6 +15,7 @@ that carry no parameters. (The gg1993 composites predate this and are the reason
 the lint currently warns; they could be collapsed into one parameterized composite.)
 """
 from . import gg1993  # noqa: F401  (fires @composite_generator decorators)
+from . import savill  # noqa: F401  (Savill-Hogeweg 1997 aggregation substrate)
 from . import chemotaxis  # noqa: F401
 from . import chemotaxis_receptor  # noqa: F401
 from . import influenza  # noqa: F401  (modular biological subsystems: epithelium, viral_infection, innate_immunity, cytotoxic_immunity, systemic_ode, full_model)

@@ -1,0 +1,250 @@
+schema_version: 3
+name: savill-hogeweg-1997
+investigation: dictyostelium
+simulator:
+  package: viva-cpm
+  ref: "0.1.3"
+  registry: pypi
+  notes: >
+    Core engine viva-cpm 0.1.3. The spatial movie uses viva_cpm.viz (viva-cpm PR
+    #105, not yet released) — temporarily vendored into the workspace venv until
+    that PR merges and releases, then pinned.
+status: running
+phase: Evaluate
+title: Savill & Hogeweg 1997 — aggregation to mound and slug (3D)
+confidence: Investigating
+question: >
+  Can a 3D Cellular Potts model with differential adhesion, an excitable cAMP
+  medium driven by autocycling cells, and wavefront-gated chemotaxis reproduce
+  the Dictyostelium aggregation sequence of Savill & Hogeweg (J. Theor. Biol.
+  184, 229, 1997) — streaming into a single mound, prestalk sorting, and a
+  migrating slug — as a figure-match (quantitative where the paper supports it,
+  ordinal for the morphogenetic sequence)?
+hypothesis: >
+  The three mechanisms together are sufficient: cells stream up the cAMP
+  wavefront into one central mound, the waves plus the gate are load-bearing
+  (not differential adhesion alone), prestalk cells sort toward the anterior,
+  and the aggregate crawls as a slug once a gravity bias is applied.
+objective: >
+  Build the 3D scene at a reduced but faithful-shape scale, run it against a
+  pre-registered mixed bar (ordinal sequence + wide quantitative bands + two
+  mechanism-control tests), and report figure-match honestly stage by stage.
+description: >
+  Reproduction of Savill & Hogeweg 1997. The paper's full scale is 150x150x100
+  with 832 cells; this study runs a reduced 48x48x28 lattice, 64 cells (4
+  autocycling, 12 prestalk, 48 prespore = 1:4 prestalk:prespore), ~44% ground
+  coverage, to iterate the mechanism. Figure targets and the full band provenance
+  are in workspace/references/savill1997_figure_targets.md and
+  savill1997_behavior_tests_draft.md.
+units_and_time:
+  tick: "1 MCS ~= 0.3 s (Savill 1997 Fig 1 caption scaling); no independent time calibration"
+  quantities:
+    length: "grid points; ~2 um/point derived from '8 um^3/point' (Fig 1 caption), NOT the 5 um/point the Maree papers use"
+    cAMP: "dimensionless model units (Panfilov-Winfree excitable medium)"
+    volume: "lattice voxels; reduced-scale target V = 48 (paper 68)"
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-06'
+  criteria:
+    - {test: developmental_sequence_in_order, prior: "streams form before a single central mound; mound then crawls as a slug once gravity is on"}
+    - {test: camp_wave_period, prior: "central cAMP wave period lands near the paper's 7.1 min/wave"}
+    - {test: initial_composition_ratio, prior: "prestalk:prespore composition is about 1:4"}
+    - {test: mean_cell_volume_below_target, prior: "mean cell volume sits a little below the target volume"}
+    - {test: group_outpaces_single, prior: "a cohesive group migrates faster than a single cell, both slowing as cell-medium adhesion rises"}
+    - {test: prestalk_sorts_to_anterior, prior: "prestalk fraction in the anterior region rises over time to a partial (tens-of-percent) endpoint"}
+    - {test: wave_propagation_and_forward_crawl, prior: "cAMP waves run anterior->posterior and the slug has a net forward displacement"}
+    - {test: waves_gate_are_load_bearing_vs_no_wave, prior: "baseline aggregates far more than a no-wave control"}
+    - {test: waves_gate_are_load_bearing_vs_ungated, prior: "baseline aggregates far more than an ungated-chemotaxis control"}
+key_assumptions:
+  - "Modeling decisions the paper leaves open, declared as theory (not Savill numbers): adhesion matrix J(cell,medium)=8, homotypic < heterotypic (prestalk-prestalk/autocycling=2, prespore-prespore=3, prestalk-prespore/autocycling-prespore=6); volume stiffness lambda_V=5; target volume 48; temperature 4; chemotaxis strength 500; pacemaker radius 3, period 1200 MCS; reduced lattice 48x48x28, 64 cells."
+  - "Refractory 'twin' cell types (codes 4,5) carry the prestalk/prespore contact energies while a cell is in its refractory phase, because the chemotaxis gate toggles each cell's type each wave."
+  - "'Anterior region' for the sorting metric is a declared choice (no slug axis exists during the mound phase) — see limitations."
+readouts:
+  - name: Aggregation progress
+    identifier: mean_dist_to_centre, centre_occupancy, centre_zextent
+    units: grid points; occupied fraction; grid points
+    status: measured
+    description: "Mean cell distance to the lattice centre, occupied fraction within the core radius, and occupied z-extent at the centre over the run (from cell_coms / snapshot)."
+  - name: cAMP wave period
+    identifier: camp_wave_period
+    units: minutes per wave
+    status: measured
+    description: "Oscillation period of the cAMP activator at the aggregation centre (0.3 s/MCS scaling)."
+  - name: Initial composition
+    identifier: prestalk_fraction, n_autocycling
+    units: fraction; count
+    status: measured
+    description: "Prestalk fraction of non-autocycling cells and the central autocycling count at t0."
+  - name: Mean cell volume
+    identifier: mean_cell_volume
+    units: fraction of target V
+    status: measured
+    description: "Mean cell volume over the run relative to target volume 48."
+  - name: Prestalk anterior fraction
+    identifier: prestalk_anterior_fraction
+    units: fraction vs time
+    status: measured
+    description: "Fraction of prestalk cells in the declared anterior region over time."
+  - name: Slug motion and wave direction
+    identifier: slug_com_displacement, wave_axis_direction
+    units: grid points; sign
+    status: deferred
+    description: "Net slug centre-of-mass displacement and cAMP wave propagation direction — requires the gravity/slug stage (not yet built)."
+  - name: Group vs single speed
+    identifier: group_speed, single_speed
+    units: grid points per MCS vs J
+    status: deferred
+    description: "Plane-wave group-vs-single migration sweep over cell-medium adhesion (Fig 4) — harness not yet built."
+behavior_tests:
+  - name: developmental_sequence_in_order
+    classification: ordinal
+    gate_class: acceptance_criterion
+    measure: developmental_stages
+    pass_if: "streams form before a single central mound, then (gravity on) the aggregate crawls as a slug"
+    cites: [savill1997]
+    status: partial
+    result: PARTIAL
+    paper_reference: "Fig 1(a-f), Fig 2, Sec 3-4"
+    note: "Reachable portion holds but marginally — streams detected at sample 74, mound at 76 (40 MCS apart); the model gives a broad inward radial front rather than discrete streams. Fall->slug not yet built (needs gravity)."
+  - name: camp_wave_period
+    classification: quantitative_band
+    gate_class: acceptance_criterion
+    measure: camp_wave_period
+    pass_if: "mean period in [5.3, 8.9] min (paper 7.1 min/wave +/-25%)"
+    cites: [savill1997]
+    status: passed
+    result: PASS
+    paper_reference: "Fig 1 caption"
+  - name: initial_composition_ratio
+    classification: quantitative_band
+    gate_class: acceptance_criterion
+    measure: prestalk_fraction
+    pass_if: "prestalk fraction 0.20 +/- 0.04 and n_autocycling >= 1"
+    cites: [savill1997]
+    status: passed
+    result: PASS
+    paper_reference: "Fig 1 caption ('approximately one fifth prestalk')"
+  - name: mean_cell_volume_below_target
+    classification: quantitative_band
+    gate_class: acceptance_criterion
+    measure: mean_cell_volume
+    pass_if: "mean cell volume in [0.80, 1.00] of target V"
+    cites: [savill1997]
+    status: passed
+    result: PASS
+    paper_reference: "Sec 2 p.230"
+  - name: group_outpaces_single
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: group_vs_single_speed
+    pass_if: "group speed > single-cell speed at every J, both declining monotonically with cell-medium adhesion"
+    cites: [savill1997]
+    status: deferred
+    result: DEFERRED
+    paper_reference: "Fig 4 (magnitudes graph-read; test the ordering/monotonicity)"
+    note: "Plane-wave harness not yet built."
+  - name: prestalk_sorts_to_anterior
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: prestalk_anterior_fraction
+    pass_if: "fraction rises monotonically to an endpoint in [0.15, 0.55], clearly above the start"
+    cites: [savill1997]
+    status: failed
+    result: FAIL
+    paper_reference: "Fig 5 (graph-read; 'anterior end' undefined -> declared region)"
+    note: "Anterior fraction 0.33 -> 0.29, i.e. at chance (1/3). Sorting not reproduced at this scale/duration and without a slug axis. Diagnosis + navigate pending."
+  - name: wave_propagation_and_forward_crawl
+    classification: ordinal
+    gate_class: acceptance_criterion
+    measure: slug_com_displacement
+    pass_if: "cAMP waves run anterior->posterior and the slug has a net forward displacement"
+    cites: [savill1997]
+    status: deferred
+    result: DEFERRED
+    paper_reference: "Sec 6 p.233"
+    note: "Needs the gravity/slug stage (not yet built)."
+  - name: waves_gate_are_load_bearing_vs_no_wave
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: centre_occupancy
+    pass_if: "baseline centre-occupancy gain >> no-wave control gain"
+    cites: [savill1997]
+    status: passed
+    result: PASS
+    paper_reference: "mechanism control (study-defined, grounds the cAMP-wave claim)"
+    note: "Baseline +0.381 vs no_wave +0.102 (seed 1, 6000 MCS)."
+  - name: waves_gate_are_load_bearing_vs_ungated
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: centre_occupancy
+    pass_if: "baseline centre-occupancy gain >> ungated-chemotaxis control gain"
+    cites: [savill1997]
+    status: passed
+    result: PASS
+    paper_reference: "mechanism control (study-defined, grounds the wavefront-gate claim)"
+    note: "Baseline +0.381 vs ungated -0.142 (ungated cells disperse)."
+conditions:
+  baseline:
+    name: baseline
+    composite: viva_cpm_studies.composites.savill.savill
+    params: {seed: 1}
+    note: >
+      The dashboard composite is the CPM adhesion substrate (real CPMProcess, same
+      cells/adhesion as the runner). The canonical aggregation run — with the
+      excitable cAMP waves + wavefront gate — comes from the runner
+      viva_cpm_studies.dicty.savill_run, because the CPMProcess port set cannot host
+      the field injection. See runs[] and the embedded movie for the full-mechanism
+      result; running the bare composite exercises the substrate only (does not
+      aggregate — that is the no-wave control).
+  model_settings:
+    - name: no_wave
+      description: "Negative control — pacemaker off (no cAMP waves)."
+    - name: ungated
+      description: "Control — chemotaxis gate off (ungated up-gradient motion)."
+runs:
+  - run_id: savill-aggregation-01
+    name: Savill aggregation, 3-condition (seed 1, 6000 MCS)
+    status: completed
+    canonical: true
+    timestamp: '2026-12-06'
+    seeds: [1]
+    emitter: workspace/foundation_movie/savill_runs/ (npz) + savill_contract.html
+    outcomes:
+      camp_wave_period: {result: PASS, measured_value: 6.0, notes: "min/wave, in [5.3,8.9]"}
+      initial_composition_ratio: {result: PASS, measured_value: 0.20, notes: "12 prestalk : 48 prespore; 4 autocycling"}
+      mean_cell_volume_below_target: {result: PASS, measured_value: 0.94, notes: "fraction of target V=48"}
+      waves_gate_are_load_bearing_vs_no_wave: {result: PASS, measured_value: 0.381, notes: "baseline gain vs no_wave +0.102"}
+      waves_gate_are_load_bearing_vs_ungated: {result: PASS, measured_value: 0.381, notes: "baseline gain vs ungated -0.142"}
+      developmental_sequence_in_order: {result: PARTIAL, notes: "streams->mound reached but marginal; fall->slug deferred"}
+      prestalk_sorts_to_anterior: {result: FAIL, measured_value: 0.29, notes: "0.33->0.29, at chance; sorting not reproduced"}
+      wave_propagation_and_forward_crawl: {result: DEFERRED, notes: "needs gravity/slug stage"}
+      group_outpaces_single: {result: DEFERRED, notes: "Fig-4 harness not built"}
+gate_status: needs_calibration
+claim: >
+  The aggregation stage reproduces: cells stream into a single central mound and
+  the cAMP waves plus the wavefront gate are load-bearing (baseline +0.381 centre
+  occupancy vs +0.102 no-wave and -0.142 ungated), with wave period 6.0 min,
+  mean volume 0.94 of target, and a 1:4 prestalk:prespore composition all in band.
+  Prestalk sorting to the anterior is not reproduced (fraction at chance), and the
+  slug stage and the group-vs-single experiment are not yet built.
+limitations:
+  - "Single seed so far; the load-bearing contrast needs the >=20/arm ensemble + rank test the rigor checklist specifies before the mechanism claim is final."
+  - "Reduced scale (64 cells vs 832); composition and bands are tested, absolute cell count is not."
+  - "'Anterior region' is ill-defined during the mound phase (no slug axis). The sorting metric likely needs the slug stage to be meaningful — a structural gap, not just calibration."
+  - "Sequence gives a broad inward radial front, not the paper's discrete streams."
+findings:
+  - id: F-01
+    kind: computational
+    status: confirms
+    statement: "cAMP waves + wavefront-gated chemotaxis drive aggregation into a single mound, and are load-bearing over differential adhesion alone (baseline centre-occupancy gain +0.381 vs +0.102 no-wave, -0.142 ungated)."
+  - id: F-02
+    kind: computational
+    status: open
+    statement: "Prestalk sorting to the anterior is not reproduced at this scale/duration (anterior fraction 0.33->0.29, at chance). Open: likely requires the slug stage (a defined anterior axis) and/or longer duration — to be diagnosed in navigate."
+conclusion: >
+  In progress. The aggregation stage of Savill & Hogeweg 1997 reproduces with the
+  provided mechanisms, and a controls contrast confirms the cAMP waves and the
+  wavefront gate carry the aggregation (not adhesion alone). Three quantitative
+  bands (wave period, mean volume, composition) are in range. Prestalk sorting is
+  an honest open question, and the slug stage and group-vs-single experiment are
+  not yet built — the next navigate step.

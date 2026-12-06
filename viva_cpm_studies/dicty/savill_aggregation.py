@@ -80,14 +80,13 @@ def set_gravity(world, on: bool, strength: float = 1.0) -> None:
         world.set_external_potential(t, 0.0, f, f)
 
 
-def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
-                            n_prestalk=12, n_prespore=48, n_autocycling=4,
-                            period=PERIOD, gated=True, pace=True):
-    """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type)."""
-    nx, ny, nz = lattice
-    params = params or CampParams.from_bands_yaml()
-    w = World((nx, ny, nz), "noflux", 6, TEMP)
-    ef = ExcitableField.create(w, "camp", params, a=params.a_relay)
+def _placements(lattice, seed, n_prestalk, n_prespore, n_autocycling):
+    """Deterministic cell layout: list of ((slot_i, slot_j), type) + centre slot.
+
+    Shared by build_aggregation_scene (the runner) and the composite factory so
+    the composite substrate and the runner seed the identical cells.
+    """
+    nx, ny, _ = lattice
     ns = (nx - ORIGIN - BLOCK[0]) // PITCH + 1
     ms = (ny - ORIGIN - BLOCK[1]) // PITCH + 1
     ci, cj = ns // 2, ms // 2
@@ -103,6 +102,19 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
     kinds = [PRESTALK] * n_prestalk + [PRESPORE] * n_prespore
     rng.shuffle(kinds)
     placements = [(s, AUTO) for s in auto_slots] + list(zip(free[:n_other], kinds))
+    return placements, (ci, cj)
+
+
+def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
+                            n_prestalk=12, n_prespore=48, n_autocycling=4,
+                            period=PERIOD, gated=True, pace=True):
+    """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type)."""
+    nx, ny, nz = lattice
+    params = params or CampParams.from_bands_yaml()
+    w = World((nx, ny, nz), "noflux", 6, TEMP)
+    ef = ExcitableField.create(w, "camp", params, a=params.a_relay)
+    placements, (ci, cj) = _placements(lattice, seed, n_prestalk, n_prespore,
+                                       n_autocycling)
     ids = {AUTO: [], PRESTALK: [], PRESPORE: []}
     for (i, j), t in placements:
         cid = w.add_cell(t, V_TARGET, LAMBDA_V, S_TARGET, LAMBDA_S)
