@@ -28,16 +28,31 @@ MODELING DECISIONS (provenance: theory / us, NOT paper-stated numbers; the
 Fig 1 caption J list is ambiguous in the PDF, Open decision #1)
   Principle (paper Sec 2): homotypic adhesion stronger than heterotypic, cell-
   medium J high so cells cohere; sorting by differential adhesion.
-  J(cell,medium)=8; J(k,k)=J(a,a)=J(a,k)=2; J(p,p)=3; J(k,p)=J(a,p)=6.
-  (lower J = stronger adhesion.) Twins share their kind's row.
+  J(k,k)=J(a,a)=J(a,k)=2; J(p,p)=3; J(k,p)=J(a,p)=6 (lower J = stronger
+  adhesion). Twins share their kind's row.
+  DIFFERENTIAL CELL-MEDIUM ADHESION (slug-stage MODIFY; provenance: theory,
+  paper leaves exact J ambiguous -- Open decision #1 -- but states the principle
+  gamma = J_{t1,M}+J_{t2,M}-J_{t1,t2} and that prestalk end up at the slug
+  front, by differential adhesion ONLY, Sec 5). The single J(cell,M)=8 of the
+  contract build gave both types the same surface-tension asymmetry (none) and
+  sorting ran backwards. Now J(k,M) = J_PRESTALK_MEDIUM and J(p,M) =
+  J_PRESPORE_MEDIUM with surface tension gamma_{t,M} = J_{t,M} - 0.5*J_{t,t}
+  (see ``surface_tensions``); the chosen values give gamma_{k,M} < gamma_{p,M}
+  (prestalk = the lower-tension, wetting-the-medium type -> surface/front) while
+  homotypic < heterotypic is kept. The autocycling cells are adhesion-wise
+  prestalk (kind k). Values + sweep: see the slug report; not paper numbers.
   lambda_V=5.0; surface constraint OFF (lambda_S=0: the engine's surface
   measure is not voxel-face area, 452 for a 4x4x3 block, so an S target would be
   arbitrary). Paper states none of these.
   Temperature 4.0 (viva-cpm scale, as in scenes.py). lambda_chemo = foundation
   DEFAULT (500). Pacemaker period 600 MCS (foundation scene uses 1200 in 2D;
   shorter here because the box is small). Gravity: ``set_gravity`` applies a
-  per-type external force (-y, -z) toggled on after a chosen step (paper: after
-  25 waves); not exercised by the spike.
+  per-type external force (-y, -z) toggled on after ``gravity_onset`` MCS (paper:
+  after 25 waves ~ 177 min; the 1/3-scale box forms its mound in ~5 waves, so the
+  onset is a declared parameter chosen after the centre occupancy plateaus, see
+  savill_run.GRAVITY_ONSET). After the onset the pacemaker follows the
+  autocycling cells (they ARE the cAMP source in the paper; the fixed ground
+  site would leave the crawling slug behind) -- ``_Chemotaxis.follow_autocycling``.
 """
 from __future__ import annotations
 
@@ -56,7 +71,9 @@ MEDIUM, AUTO, PRESTALK, PRESPORE, PRESTALK_REFR, PRESPORE_REFR = 0, 1, 2, 3, 4, 
 TYPE_NAMES = {MEDIUM: "medium", AUTO: "autocycling", PRESTALK: "prestalk",
               PRESPORE: "prespore", PRESTALK_REFR: "prestalk (gate off)",
               PRESPORE_REFR: "prespore (gate off)"}
-J_CELL_MEDIUM, J_PRESTALK, J_PRESPORE, J_HETERO = 8.0, 2.0, 3.0, 6.0
+J_PRESTALK, J_PRESPORE, J_HETERO = 2.0, 3.0, 6.0
+J_PRESTALK_MEDIUM, J_PRESPORE_MEDIUM = 6.0, 9.0   # theory-grounded; see docstring
+J_CELL_MEDIUM = J_PRESPORE_MEDIUM                 # back-compat alias (old single value was 8)
 V_TARGET, LAMBDA_V, S_TARGET, LAMBDA_S = 48.0, 5.0, 0.0, 0.0
 PITCH, ORIGIN, BLOCK = 5, 2, (4, 4, 3)
 
@@ -64,20 +81,37 @@ _KIND = {AUTO: "k", PRESTALK: "k", PRESTALK_REFR: "k",
          PRESPORE: "p", PRESPORE_REFR: "p"}
 
 
-def _J(a, b):
+def surface_tensions(j_km=None, j_pm=None):
+    """gamma_{t,M} = J_{t,M} - 0.5*J_{t,t} for prestalk (k) and prespore (p)."""
+    j_km = J_PRESTALK_MEDIUM if j_km is None else j_km
+    j_pm = J_PRESPORE_MEDIUM if j_pm is None else j_pm
+    return {"k": j_km - 0.5 * J_PRESTALK, "p": j_pm - 0.5 * J_PRESPORE}
+
+
+def _J(a, b, j_km=None, j_pm=None):
     if a == MEDIUM or b == MEDIUM:
-        return J_CELL_MEDIUM
+        other = b if a == MEDIUM else a
+        if other == MEDIUM:
+            return 0.0
+        if _KIND[other] == "k":
+            return J_PRESTALK_MEDIUM if j_km is None else j_km
+        return J_PRESPORE_MEDIUM if j_pm is None else j_pm
     ka, kb = _KIND[a], _KIND[b]
     if ka != kb:
         return J_HETERO
     return J_PRESTALK if ka == "k" else J_PRESPORE
 
 
-def set_gravity(world, on: bool, strength: float = 1.0) -> None:
-    """Slug-onset bias: external force (-y, -z) on every cell type; off = 0."""
+def set_gravity(world, on: bool, strength: float = 1.0, lateral: bool = True) -> None:
+    """Slug-onset bias: external force (-y, -z) on every cell type; off = 0.
+
+    ``lateral=False`` keeps only the -z (ground-holding) component: the 45-degree
+    topple bias of the paper without the persistent sideways push, which in the
+    reduced 48-wide box would otherwise drive the whole aggregate into the y=0
+    wall (see savill_run.LATERAL_MCS)."""
     f = -float(strength) if on else 0.0
     for t in (AUTO, PRESTALK, PRESPORE, PRESTALK_REFR, PRESPORE_REFR):
-        world.set_external_potential(t, 0.0, f, f)
+        world.set_external_potential(t, 0.0, f if lateral else 0.0, f)
 
 
 def _placements(lattice, seed, n_prestalk, n_prespore, n_autocycling):
@@ -107,7 +141,8 @@ def _placements(lattice, seed, n_prestalk, n_prespore, n_autocycling):
 
 def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             n_prestalk=12, n_prespore=48, n_autocycling=4,
-                            period=PERIOD, gated=True, pace=True):
+                            period=PERIOD, gated=True, pace=True,
+                            j_km=None, j_pm=None, follow_after=None):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type)."""
     nx, ny, nz = lattice
     params = params or CampParams.from_bands_yaml()
@@ -123,7 +158,7 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
         ids[t].append(cid)
     for a in range(6):
         for b in range(a, 6):
-            w.set_contact(a, b, _J(a, b))
+            w.set_contact(a, b, _J(a, b, j_km, j_pm))
     w.finalize(seed)
     cx, cy = ORIGIN + ci * PITCH + BLOCK[0] // 2, ORIGIN + cj * PITCH + BLOCK[1] // 2
     if pace:  # pace=False: no_wave negative control (no cAMP source at all)
@@ -133,7 +168,9 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                                lambda_chemo=DEFAULT_LAMBDA_CHEMO, cell_ids=ids[t], gated=gated)
            for t, r, f in ((PRESTALK, PRESTALK, PRESTALK_REFR),
                            (PRESPORE, PRESPORE, PRESPORE_REFR))]
-    return w, ef, _Chemotaxis(w, ef, wcs, ids, (cx, cy)), ids
+    chem = _Chemotaxis(w, ef, wcs, ids, (cx, cy))
+    chem.pace, chem.period, chem.follow_after = pace, period, follow_after
+    return w, ef, chem, ids
 
 
 class _Chemotaxis:
@@ -142,11 +179,28 @@ class _Chemotaxis:
     def __init__(self, world, ef, wcs, ids, centre):
         self.world, self.ef, self.wcs, self.ids, self.centre = world, ef, wcs, ids, centre
 
+    t = 0
+    follow_after = None   # MCS from which the pacemaker tracks the autocycling cells
+
+    def follow_autocycling(self):
+        """Re-centre the pacemaker on the autocycling cells' COM (3 z-layers, r=3)."""
+        coms = self.world.cell_coms()
+        p = np.mean([coms[i] for i in self.ids[AUTO]], axis=0)
+        nx, ny, nz = self.world.dims()
+        x, y = int(round(min(max(p[0], 0), nx - 1))), int(round(min(max(p[1], 0), ny - 1)))
+        z0 = int(round(min(max(p[2], 1), nz - 2))) - 1
+        self.ef._pacemakers = [((x, y, z), self.period, 3, 1.0)
+                               for z in range(z0, z0 + BLOCK[2])]
+
     def step(self):
+        if (self.pace and self.follow_after is not None and self.t >= self.follow_after
+                and self.t % 20 == 0):
+            self.follow_autocycling()
         self.ef.step()
         for wc in self.wcs:
             wc.gate()
         self.world.step(1)
+        self.t += 1
 
 
 def aggregation_metrics(world, ids, centre, r_core=8.0):

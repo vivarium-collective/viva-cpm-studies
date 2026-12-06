@@ -286,8 +286,7 @@ def developmental_stages(coms, types, centre, *, zextent=None, r_core=8.0,
                r_core AND (if ``zextent`` given: core z-extent series, layers)
                zextent >= mound_zextent (2x the 3-layer seed height: piled up,
                not a flat disc).
-    fall, slug: NOT detected here -- they need gravity (deferred, see
-    ``slug_stage_todo``). Returns {'monolayer': 0, 'streams': i|None,
+    fall, slug: see ``slug_com_displacement`` / ``slug_anterior_fraction``. Returns {'monolayer': 0, 'streams': i|None,
     'mound': j|None, 'ordered': bool|None} where ordered = streams < mound
     (None if either missing)."""
     coms = np.asarray(coms, dtype=float)
@@ -308,12 +307,240 @@ def developmental_stages(coms, types, centre, *, zextent=None, r_core=8.0,
     return {"monolayer": 0, "streams": streams, "mound": mound, "ordered": ordered}
 
 
-# ------------------------------------------------------------------ deferred
-def slug_stage_todo(*args, **kwargs):
-    """DEFERRED: mound fall + migrating slug stages and slug cAMP propagation
-    direction / net COM displacement (test: anterior->posterior waves). Needs a
-    gravity run (set_gravity after ~25 waves), not yet performed."""
-    raise NotImplementedError("fall/slug detection deferred: needs the gravity run")
+# ------------------------------------------------------------------ slug stage
+LINK = 8.0          # xy COM link distance defining the aggregate (largest component)
+
+
+def _cells(types):
+    return np.nonzero(np.asarray(types) != 0)[0]
+
+
+def aggregate_cells(frame, types, link=LINK):
+    """Ids (non-medium) of the largest xy-connected group of cells (COM links <=
+    ``link``). The slug = the aggregate; stragglers left behind are excluded."""
+    cells = _cells(types)
+    comps = _components(np.asarray(frame)[cells][:, :2], link)
+    return cells[max(comps, key=len)]
+
+
+def aggregate_com(coms, types, link=LINK):
+    """(T, 3) COM of the aggregate (largest connected group) per sample."""
+    coms = np.asarray(coms, float)
+    return np.array([coms[k][aggregate_cells(coms[k], types, link)].mean(axis=0)
+                     for k in range(len(coms))])
+
+
+def slug_com_displacement(coms, types, start, end=None, *, link=LINK):
+    """Net displacement of the aggregate COM over the slug phase [start, end].
+
+    DECLARED: slug phase = samples ``start``..``end`` (default last); aggregate =
+    largest xy-connected cell group per sample. Returns
+      net_xy      (dx, dy) ground-plane displacement of the aggregate COM
+      displacement |net_xy| in voxels (the net FORWARD displacement; the crawl
+                  direction is defined by it)
+      direction   unit 3-vector (dx, dy, 0)/|net_xy| = the slug's forward (anterior) axis
+      path_length summed step lengths of the COM track; straightness = disp/path
+      speed       displacement per MCS-sample is left to the caller (needs steps)
+      aggregate_fraction  mean fraction of cells inside the aggregate in the phase
+    """
+    coms = np.asarray(coms, float)
+    end = len(coms) - 1 if end is None else end
+    com = aggregate_com(coms[start:end + 1], types, link)
+    net = com[-1] - com[0]
+    d = float(np.hypot(net[0], net[1]))
+    direction = np.array([net[0] / d, net[1] / d, 0.0]) if d > 1e-9 else np.array([0.0, 0, 0])
+    path = float(np.hypot(*np.diff(com[:, :2], axis=0).T).sum())
+    n = len(_cells(types))
+    frac = float(np.mean([len(aggregate_cells(f, types, link)) / n for f in coms[start:end + 1]]))
+    return {"net_xy": (float(net[0]), float(net[1])), "displacement": d,
+            "direction": direction, "path_length": path,
+            "straightness": d / path if path > 1e-9 else float("nan"),
+            "aggregate_fraction": frac, "n_samples": int(len(com))}
+
+
+def slug_elongation(coms, types, start, end=None, *, link=LINK):
+    """Mean xy PCA eigenvalue ratio (long/short) of the aggregate COM cloud over
+    the slug phase and the mean |cos| between its long axis and the crawl axis."""
+    coms = np.asarray(coms, float)
+    end = len(coms) - 1 if end is None else end
+    crawl = slug_com_displacement(coms, types, start, end, link=link)["direction"]
+    el, al = [], []
+    for f in coms[start:end + 1]:
+        p = f[aggregate_cells(f, types, link)][:, :2]
+        ev, evec = np.linalg.eigh(np.cov((p - p.mean(0)).T))
+        el.append(ev[1] / max(ev[0], 1e-9))
+        al.append(abs(float(evec[:, 1] @ crawl[:2])))
+    return {"elongation": float(np.mean(el)), "axis_alignment": float(np.mean(al))}
+
+
+def slug_anterior_fraction(coms, types, start, *, onset=0, link=LINK,
+                           quantile=ANTERIOR_QUANTILE, end=None):
+    """SLUG-AWARE ``prestalk_anterior_fraction`` series (same definition and
+    locked observable; only the geometry of the declared anterior region changes).
+
+    DECLARED ANTERIOR REGION (modeling decision, not paper-stated):
+      aggregate = largest xy-connected cell group (``aggregate_cells``), re-
+        evaluated every sample (so stragglers do not dilute the slug);
+      before the slug phase (samples < ``start``): axis = z (mound apex), as in
+        ``prestalk_anterior_fraction``;
+      slug phase (samples >= ``start``): axis = the crawl direction of the
+        aggregate COM over [start, end] (``slug_com_displacement``); anterior =
+        the LEADING THIRD of the aggregate along that axis (>= 2/3 quantile of the
+        aggregate's coordinates). Chance level = 1/3.
+    nan when the aggregate has < 3 cells or no prestalk.
+    """
+    coms = np.asarray(coms, float)
+    t = np.asarray(types)
+    ps = _mask(t, _PRESTALK)
+    crawl = slug_com_displacement(coms, types, start, end, link=link)["direction"]
+    out = []
+    for k, f in enumerate(coms):
+        c = aggregate_cells(f, types, link)
+        isp = ps[c]
+        if len(c) < 3 or not isp.any():
+            out.append(float("nan")); continue
+        ax = crawl if (k >= start and np.linalg.norm(crawl) > 0) else np.array([0, 0, 1.0])
+        proj = f[c] @ ax
+        ant = proj >= np.quantile(proj, quantile)
+        out.append(float((ant & isp).sum() / isp.sum()))
+    return out
+
+
+def slug_anterior_null(coms, types, start, *, frames=None, n_shuffle=1000, seed=0,
+                       link=LINK, quantile=ANTERIOR_QUANTILE):
+    """Label-shuffle null for the slug-phase anterior fraction.
+
+    Permutes the prestalk/prespore labels among the non-autocycling cells (positions
+    and the crawl axis fixed) and recomputes the mean anterior fraction over
+    ``frames`` (default: the last fifth of samples). Returns {'observed', 'null_mean',
+    'null_sd', 'z', 'p_upper'}; also 'rear' = fraction of prestalk in the TRAILING
+    third (sign-free check: a sorting that is real but sits at the wrong end shows
+    up there)."""
+    coms = np.asarray(coms, float); t = np.asarray(types)
+    n = len(coms)
+    frames = list(range(n - max(1, n // 5), n)) if frames is None else list(frames)
+    crawl = slug_com_displacement(coms, types, start, None, link=link)["direction"]
+    ps_all = _mask(t, _PRESTALK); mov = _mask(t, _PRESTALK + _PRESPORE)
+    pool = np.nonzero(mov)[0]; n_ps = int(ps_all.sum())
+    ant_m, rear_m = [], []
+    for k in frames:
+        f = coms[k]; c = aggregate_cells(f, types, link)
+        proj = f[c] @ crawl
+        ant_m.append(dict(zip(c, proj >= np.quantile(proj, quantile))))
+        rear_m.append(dict(zip(c, proj <= np.quantile(proj, 1 - quantile))))
+
+    def score(ps_ids, masks):
+        v = []
+        for m in masks:
+            inn = [i for i in ps_ids if i in m]
+            if inn:
+                v.append(sum(m[i] for i in inn) / len(inn))
+        return float(np.mean(v)) if v else float("nan")
+    obs = score(np.nonzero(ps_all)[0], ant_m)
+    rear = score(np.nonzero(ps_all)[0], rear_m)
+    rng = np.random.default_rng(seed)
+    null = np.array([score(rng.choice(pool, n_ps, replace=False), ant_m) for _ in range(n_shuffle)])
+    sd = float(null.std())
+    return {"observed": obs, "rear": rear, "null_mean": float(null.mean()), "null_sd": sd,
+            "z": (obs - float(null.mean())) / sd if sd > 0 else float("nan"),
+            "p_upper": float((null >= obs).mean())}
+
+
+def fall_index(zextent, steps, onset, *, mound_zextent=6):
+    """First sample index >= onset at which the core z-extent (layers) has dropped
+    below ``mound_zextent`` (the mound has toppled / flattened); None if never or if
+    the mound was not tall at the onset."""
+    z = np.asarray(zextent); st = np.asarray(steps)
+    i0 = int(np.searchsorted(st, onset))
+    if i0 >= len(z) or z[i0] < mound_zextent:
+        return None
+    below = np.nonzero(z[i0:] < mound_zextent)[0]
+    return int(i0 + below[0]) if len(below) else None
+
+
+def monotone_rise(series, blocks=5):
+    """(spearman of block means vs block index, first-block mean, last-block mean)."""
+    s = np.asarray(series, float)
+    s = s[~np.isnan(s)]
+    if len(s) < blocks:
+        return float("nan"), float("nan"), float("nan")
+    b = np.array([x.mean() for x in np.array_split(s, blocks)])
+    r = np.argsort(np.argsort(b)).astype(float); x = np.arange(blocks, dtype=float)
+    rho = float(np.corrcoef(r, x)[0, 1]) if r.std() > 0 else float("nan")
+    return rho, float(b[0]), float(b[-1])
+
+
+def wave_axis_direction(field_xy, field_steps, coms, steps, types, start, *, end=None,
+                        link=LINK, half_width=6.0, window=400, level=0.5):
+    """Direction of cAMP wave propagation along the slug's long (crawl) axis.
+
+    DECLARED: slug axis = crawl direction (``slug_com_displacement``). For each
+    cAMP map in the slug phase (z-max field, ``field_xy`` (T, ny, nx), recorded at
+    ``field_steps`` MCS; COMs at ``steps``) the aggregate COM is interpolated, every
+    lattice column within ``half_width`` voxels of the slug axis line is given its
+    axial coordinate s, and the field is averaged over the ANTERIOR third and the
+    POSTERIOR third of the slug's cell extent (s-range of the aggregate's cells).
+    Per wave: the time each region's mean field first crosses ``level`` x the
+    series maximum upward; a wave is paired if both crossings fall within
+    ``window`` MCS. lag = t_posterior - t_anterior (> 0: wave reached the front
+    first, i.e. travels anterior -> posterior). Returns
+      direction 'anterior_to_posterior' | 'posterior_to_anterior' | 'none'
+      mean_lag_mcs, n_waves, frac_anterior_first, per_wave_lags."""
+    coms = np.asarray(coms, float)
+    steps = np.asarray(steps); fs = np.asarray(field_steps)
+    end = len(coms) - 1 if end is None else end
+    info = slug_com_displacement(coms, types, start, end, link=link)
+    ax = info["direction"][:2]
+    ny, nx = field_xy.shape[1:]
+    yy, xx = np.mgrid[0:ny, 0:nx]
+    sel = (fs >= steps[start]) & (fs <= steps[end])
+    ant, post, tt = [], [], []
+    for k in np.nonzero(sel)[0]:
+        # interpolate aggregate cells' positions at this field step
+        j = int(np.clip(np.searchsorted(steps, fs[k]), 1, len(steps) - 1))
+        a = (fs[k] - steps[j - 1]) / max(steps[j] - steps[j - 1], 1)
+        f = (1 - a) * coms[j - 1] + a * coms[j]
+        c = aggregate_cells(coms[j], types, link)
+        p = f[c][:, :2]; m = p.mean(0)
+        sc = (p - m) @ ax
+        lo, hi = sc.min(), sc.max(); third = (hi - lo) / 3.0
+        dx, dy = xx + 0.5 - m[0], yy + 0.5 - m[1]
+        s = dx * ax[0] + dy * ax[1]
+        perp = np.abs(-dx * ax[1] + dy * ax[0])
+        line = perp <= half_width
+        A = line & (s >= hi - third) & (s <= hi)
+        P = line & (s <= lo + third) & (s >= lo)
+        if not A.any() or not P.any():
+            continue
+        fr = field_xy[k].astype(float)
+        ant.append(fr[A].mean()); post.append(fr[P].mean()); tt.append(fs[k])
+    out = {"direction": "none", "mean_lag_mcs": float("nan"), "n_waves": 0,
+           "frac_anterior_first": float("nan"), "per_wave_lags": []}
+    if len(tt) < 3:
+        return out
+    ant, post, tt = np.array(ant), np.array(post), np.array(tt, float)
+
+    def up(series):
+        lev = level * series.max()
+        if series.max() <= 1e-6:
+            return np.array([])
+        i = np.nonzero((series[:-1] < lev) & (series[1:] >= lev))[0]
+        return tt[i] + (lev - series[i]) / (series[i + 1] - series[i]) * (tt[i + 1] - tt[i])
+    ta, tp = up(ant), up(post)
+    lags = []
+    for x in ta:
+        if len(tp):
+            y = tp[np.argmin(np.abs(tp - x))]
+            if abs(y - x) <= window:
+                lags.append(float(y - x))
+    if not lags:
+        return out
+    out.update(n_waves=len(lags), per_wave_lags=lags, mean_lag_mcs=float(np.mean(lags)),
+               frac_anterior_first=float(np.mean(np.array(lags) > 0)))
+    m = float(np.median(lags))
+    out["direction"] = ("anterior_to_posterior" if m > 0 else
+                        "posterior_to_anterior" if m < 0 else "none")
+    return out
 
 
 def group_vs_single_speed(*args, **kwargs):
