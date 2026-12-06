@@ -40,7 +40,7 @@ SNAP_EVERY = 1000               # MCS between focused-light + mask snapshots
 def run_phototaxis(condition, *, seed=1, mcs=SLUG_MCS, gravity_onset=GRAVITY_ONSET,
                    gravity_strength=GRAVITY_STRENGTH, lateral_mcs=LATERAL_MCS,
                    light_onset=None, coupling=COUPLING, light_dir=LIGHT_DIR,
-                   light_every=LIGHT_EVERY, frames_fn=None):
+                   light_every=LIGHT_EVERY, topple_dir=(1.0, 0.0), frames_fn=None):
     """Run one condition ('lit' | 'dark'); returns a dict of arrays.
 
     Identical slug stage for both; 'lit' enables the optical-lens coupling at
@@ -57,18 +57,38 @@ def run_phototaxis(condition, *, seed=1, mcs=SLUG_MCS, gravity_onset=GRAVITY_ONS
     nx, ny, nz = w.dims()
     coms, vols, steps, zext = [], [], [], []
     light_snaps, mask_snaps, snap_steps = [], [], []
+    camp_distal, camp_proximal, camp_steps = [], [], []   # middle-link: cAMP by +x region
+    ldx = np.asarray(light_dir, float)[0]                 # +x (or -x) axial sign
     from .savill_aggregation import aggregation_metrics
+
+    def _record_camp():
+        """Mean activator c over the body's DISTAL (far-from-source) and PROXIMAL
+        thirds along the beam axis, at the current MCS (slug phase only)."""
+        owner = np.asarray(w.snapshot()).reshape(nz, ny, nx)
+        c = np.asarray(w.field_conc(ef.field_idx)).reshape(nz, ny, nx)
+        zz, yy, xx = np.nonzero(owner > 0)
+        if len(xx) < 6:
+            return
+        s = xx * ldx                       # axial coord toward the source-far side
+        lo, hi = np.quantile(s, 1 / 3), np.quantile(s, 2 / 3)
+        dist = s >= hi                     # distal third (where the lens focuses)
+        prox = s <= lo                     # proximal third (near the source)
+        camp_distal.append(float(c[zz[dist], yy[dist], xx[dist]].mean()) if dist.any() else np.nan)
+        camp_proximal.append(float(c[zz[prox], yy[prox], xx[prox]].mean()) if prox.any() else np.nan)
+        camp_steps.append(k)
     for k in range(mcs + 1):
         if gravity_onset is not None and k == gravity_onset:
-            set_gravity(w, True, gravity_strength)
+            set_gravity(w, True, gravity_strength, lateral_dir=topple_dir)
         if (gravity_onset is not None and lateral_mcs is not None
                 and k == gravity_onset + lateral_mcs):
-            set_gravity(w, True, gravity_strength, lateral=False)
+            set_gravity(w, True, gravity_strength, lateral=False, lateral_dir=topple_dir)
         if k % SAMPLE_EVERY == 0:
             coms.append(np.asarray(w.cell_coms(), dtype=float))
             vols.append(np.asarray(w.cell_volumes(), dtype=float))
             zext.append(aggregation_metrics(w, ids, chem.centre)["core_zextent"])
             steps.append(k)
+            if k >= light_onset:
+                _record_camp()
             if frames_fn is not None:
                 frames_fn(w, k, ef)
         # focused-light + body snapshots over the slug phase (optics is geometry-
@@ -88,10 +108,12 @@ def run_phototaxis(condition, *, seed=1, mcs=SLUG_MCS, gravity_onset=GRAVITY_ONS
             "zextent": np.array(zext), "seed": seed, "mcs": mcs,
             "dims": np.array(w.dims()), "gravity_onset": gravity_onset,
             "light_onset": light_onset, "coupling": float(coupling),
-            "light_dir": np.array(light_dir, float),
+            "light_dir": np.array(light_dir, float), "topple_dir": np.array(topple_dir, float),
             "light_snaps": np.stack(light_snaps) if light_snaps else np.zeros((0, nz, ny, nx), np.float16),
             "mask_snaps": np.stack(mask_snaps) if mask_snaps else np.zeros((0, nz, ny, nx), bool),
-            "snap_steps": np.array(snap_steps, dtype=int)}
+            "snap_steps": np.array(snap_steps, dtype=int),
+            "camp_distal": np.array(camp_distal), "camp_proximal": np.array(camp_proximal),
+            "camp_steps": np.array(camp_steps, dtype=int)}
 
 
 def phototaxis_summary(r):
@@ -101,76 +123,109 @@ def phototaxis_summary(r):
     start = int(np.searchsorted(steps, onset))
     ld = tuple(r["light_dir"][:2])
     turn = M.slug_heading_turn(coms, types, start, ld)
-    # distal-focus profile at the LAST snapshot (slug most developed)
-    if len(r["snap_steps"]):
-        prof = M.light_distal_profile(np.asarray(r["light_snaps"][-1], float),
-                                      r["mask_snaps"][-1], ld)
-        prof_step = int(r["snap_steps"][-1])
+    # distal-focus profile AVERAGED over all slug-phase snapshots (robust to the
+    # slug's orientation at any single frame)
+    profs = [M.light_distal_profile(np.asarray(ls, float), ms, ld)
+             for ls, ms in zip(r["light_snaps"], r["mask_snaps"])]
+    profs = [p for p in profs if p["n_lit"] > 0 and np.isfinite(p["com_frac"])]
+    if profs:
+        prof = {"com_frac": float(np.mean([p["com_frac"] for p in profs])),
+                "distal_half_frac": float(np.mean([p["distal_half_frac"] for p in profs])),
+                "peak_frac": float(np.mean([p["peak_frac"] for p in profs])),
+                "n_lit": float(np.mean([p["n_lit"] for p in profs])),
+                "n_frames": len(profs)}
     else:
-        prof, prof_step = M.light_distal_profile(np.zeros(tuple(r["dims"])[::-1]),
-                                                 np.zeros(tuple(r["dims"])[::-1], bool), ld), -1
+        prof = {"com_frac": float("nan"), "distal_half_frac": float("nan"),
+                "peak_frac": float("nan"), "n_lit": 0, "n_frames": 0}
+    mid = M.distal_proximal_speedup(r["camp_distal"], r["camp_proximal"], r["camp_steps"])
     disp = M.slug_com_displacement(coms, types, start)
     return {"onset": onset, "start_sample": start, "start_mcs": int(steps[start]),
             "heading_turn": turn, "displacement": disp,
-            "distal_profile": prof, "profile_mcs": prof_step}
+            "distal_profile": prof, "middle_link": mid}
 
 
 def _fmt(s):
     t = s["heading_turn"]
     d = s["displacement"]
     p = s["distal_profile"]
+    m = s["middle_link"]
     return (f"  heading {np.round(t['net_heading'], 2)} angle_to_light "
             f"{t['net_angle_to_light_deg']:.1f}deg | turn_toward_light "
             f"{t['turn_toward_light_deg']:+.1f}deg (signed {t['turn_signed_deg']:+.1f}) | "
             f"disp {d['displacement']:.1f}vox straight {d['straightness']:.2f}\n"
-            f"  distal-focus: peak_frac {p['peak_frac']:.2f} distal_half {p['distal_half_frac']:.2f} "
-            f"com_frac {p['com_frac']:.2f} n_lit {p['n_lit']} (0=proximal,1=distal)")
+            f"  distal-focus(avg {p['n_frames']}f): com_frac {p['com_frac']:.2f} "
+            f"distal_half {p['distal_half_frac']:.2f} n_lit {p['n_lit']:.0f} (0=proximal,1=distal)\n"
+            f"  middle-link cAMP: distal firing {m['distal']['firing_rate']:.3f}/kMCS "
+            f"proximal {m['proximal']['firing_rate']:.3f}/kMCS  ratio {m['firing_rate_ratio']:.2f} "
+            f"| mean_act delta {m['mean_activity_delta']:+.4f} | phase_lag {m['phase_lag_mcs']:+.0f}MCS "
+            f"(neg=distal leads)")
+
+
+# Experiment conditions: the slug topples/elongates along +x (the beam axis) so
+# the lens has a distal EDGE to focus on. 'lit' = beam from -x (focus on +x distal
+# leading edge); 'lit_rev' = beam reversed (-x, focus on the -x trailing edge) as a
+# directional control; 'dark' = no light. Net +x migration is the phototaxis readout.
+EXP_CONDS = {"dark": ("dark", (1.0, 0.0, 0.0)),
+             "lit": ("lit", (1.0, 0.0, 0.0)),
+             "lit_rev": ("lit", (-1.0, 0.0, 0.0))}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mcs", type=int, default=SLUG_MCS)
-    ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--coupling", type=float, default=COUPLING)
-    ap.add_argument("--onset", type=int, default=GRAVITY_ONSET)
-    ap.add_argument("--light-onset", dest="light_onset", type=int, default=None)
+    ap.add_argument("--mcs", type=int, default=13000)
+    ap.add_argument("--seeds", default="1", help="comma-separated seeds")
+    ap.add_argument("--coupling", type=float, default=0.2)
+    ap.add_argument("--onset", type=int, default=6000)
+    ap.add_argument("--light-onset", dest="light_onset", type=int, default=9000)
+    ap.add_argument("--conds", default="dark,lit,lit_rev")
     ap.add_argument("--out", default="workspace/foundation_movie/phototaxis_runs")
     ap.add_argument("--movie", action="store_true")
-    ap.add_argument("--movie-z", dest="movie_z", type=int, default=2)
+    ap.add_argument("--movie-z", dest="movie_z", type=int, default=1)
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    results = {}
-    for cond in ("dark", "lit"):
-        frames = []
-        fn = None
-        if cond == "lit" and a.movie:
-            fn = lambda w, k, ef: frames.append(_slice_frame(w, k, ef, a.movie_z)) \
-                if k % (SAMPLE_EVERY * 5) == 0 else None
-        r = run_phototaxis(cond, seed=a.seed, mcs=a.mcs, gravity_onset=a.onset,
-                           light_onset=a.light_onset, coupling=a.coupling, frames_fn=fn)
-        np.savez_compressed(out / f"{cond}_s{a.seed}.npz", **{k: v for k, v in r.items()
-                                                              if k != "condition"})
-        s = phototaxis_summary(r)
-        results[cond] = s
-        print(f"[{cond} seed {a.seed}] slug onset MCS {s['start_mcs']}", flush=True)
-        print(_fmt(s), flush=True)
-        if frames and a.movie:
-            from viva_cpm.viz import cpm_flipbook
-            fb = cpm_flipbook(frames, type_names={1: "autocycling", 2: "prestalk",
-                              3: "prespore", 4: "prestalk (gate off)", 5: "prespore (gate off)"},
-                              grid_resolution_um=5.0,
-                              title=f"Dicty phototaxis spike: LIT slug (z={a.movie_z}; light +x; "
-                              f"coupling {a.coupling})",
-                              time_label=lambda f: f"MCS {f['step']}", slider_prefix="",
-                              field_cmap="magma", field_label="cAMP (model units)", max_frames=60)
-            mp = out / f"phototaxis_lit_s{a.seed}.html"
-            mp.write_text(fb.to_html())
-            print("movie:", mp.resolve(), flush=True)
-    dt, lt = results["dark"]["heading_turn"], results["lit"]["heading_turn"]
-    print(f"\nTURN-TOWARD-LIGHT  dark {dt['turn_toward_light_deg']:+.1f}deg  "
-          f"lit {lt['turn_toward_light_deg']:+.1f}deg  "
-          f"(positive = bent toward +x light)", flush=True)
-    return results
+    seeds = [int(s) for s in a.seeds.split(",")]
+    conds = [c for c in a.conds.split(",")]
+    rows = []
+    for seed in seeds:
+        for cond in conds:
+            base, ldir = EXP_CONDS[cond]
+            frames = []
+            fn = None
+            if cond == "lit" and a.movie and seed == seeds[0]:
+                fn = lambda w, k, ef: frames.append(_slice_frame(w, k, ef, a.movie_z)) \
+                    if k % (SAMPLE_EVERY * 5) == 0 else None
+            r = run_phototaxis(base, seed=seed, mcs=a.mcs, gravity_onset=a.onset,
+                               light_onset=a.light_onset, coupling=a.coupling,
+                               light_dir=ldir, topple_dir=(1.0, 0.0), frames_fn=fn)
+            np.savez_compressed(out / f"exp_{cond}_s{seed}.npz",
+                                **{k: v for k, v in r.items() if k != "condition"})
+            s = phototaxis_summary(r)
+            net_x = s["displacement"]["net_xy"][0]           # +x axial migration
+            rows.append((seed, cond, net_x, s))
+            print(f"[{cond} seed {seed}] slug onset MCS {s['start_mcs']}  "
+                  f"net +x migration {net_x:+.2f} vox", flush=True)
+            print(_fmt(s), flush=True)
+            if frames and a.movie:
+                from viva_cpm.viz import cpm_flipbook
+                fb = cpm_flipbook(frames, type_names={1: "autocycling", 2: "prestalk",
+                                  3: "prespore", 4: "prestalk (gate off)", 5: "prespore (gate off)"},
+                                  grid_resolution_um=5.0,
+                                  title=f"Dicty phototaxis spike: LIT slug (z={a.movie_z}; beam +x; "
+                                  f"coupling {a.coupling})",
+                                  time_label=lambda f: f"MCS {f['step']}", slider_prefix="",
+                                  field_cmap="magma", field_label="cAMP (model units)", max_frames=60)
+                mp = out / f"phototaxis_lit_s{seed}.html"
+                mp.write_text(fb.to_html())
+                print("movie:", mp.resolve(), flush=True)
+    print("\n=== NET +x MIGRATION (vox) by condition (beam +x; positive = toward +x) ===", flush=True)
+    for cond in conds:
+        xs = [nx for (sd, cn, nx, s) in rows if cn == cond]
+        print(f"  {cond:8s} seeds {[round(x,2) for x in xs]}  mean {np.mean(xs):+.2f}", flush=True)
+    print("=== MIDDLE-LINK cAMP distal/proximal firing-rate ratio (>1 = distal faster) ===", flush=True)
+    for cond in conds:
+        rr = [s["middle_link"]["firing_rate_ratio"] for (sd, cn, nx, s) in rows if cn == cond]
+        print(f"  {cond:8s} seeds {[round(x,2) for x in rr]}", flush=True)
+    return rows
 
 
 if __name__ == "__main__":

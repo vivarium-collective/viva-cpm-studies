@@ -102,16 +102,23 @@ def _J(a, b, j_km=None, j_pm=None):
     return J_PRESTALK if ka == "k" else J_PRESPORE
 
 
-def set_gravity(world, on: bool, strength: float = 1.0, lateral: bool = True) -> None:
-    """Slug-onset bias: external force (-y, -z) on every cell type; off = 0.
+def set_gravity(world, on: bool, strength: float = 1.0, lateral: bool = True,
+                lateral_dir=(0.0, -1.0)) -> None:
+    """Slug-onset bias: ground-holding -z force + a lateral topple push; off = 0.
 
-    ``lateral=False`` keeps only the -z (ground-holding) component: the 45-degree
-    topple bias of the paper without the persistent sideways push, which in the
-    reduced 48-wide box would otherwise drive the whole aggregate into the y=0
-    wall (see savill_run.LATERAL_MCS)."""
-    f = -float(strength) if on else 0.0
+    The lateral topple is along ``lateral_dir`` (unit xy; default (0,-1) = -y, the
+    original behaviour) with magnitude ``strength``; -z (ground-holding) always has
+    magnitude ``strength``. ``lateral=False`` keeps only -z (the 45-degree topple
+    bias without the persistent sideways push, which in the reduced 48-wide box
+    would otherwise drive the aggregate into a wall; see savill_run.LATERAL_MCS).
+
+    PHOTOTAXIS use: setting ``lateral_dir`` along the light beam orients the slug's
+    long axis ALONG the beam, which the optical lens needs to focus on a distal
+    EDGE (a slug broadside to the beam has no distal edge to focus onto)."""
+    s = float(strength) if on else 0.0
+    lx, ly = (float(lateral_dir[0]), float(lateral_dir[1])) if lateral else (0.0, 0.0)
     for t in (AUTO, PRESTALK, PRESPORE, PRESTALK_REFR, PRESPORE_REFR):
-        world.set_external_potential(t, 0.0, f if lateral else 0.0, f)
+        world.set_external_potential(t, s * lx, s * ly, -s)
 
 
 def _placements(lattice, seed, n_prestalk, n_prespore, n_autocycling):

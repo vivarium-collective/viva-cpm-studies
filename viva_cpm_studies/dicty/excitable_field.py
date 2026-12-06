@@ -66,25 +66,29 @@ class ExcitableField:
         self._pacemakers = []  # [site_index_list, period, amplitude]
         self.t = 0
         # Phototaxis coupling (OFF by default -> study #1 behaviour is unchanged).
-        # When set, `light_a` is a site-indexed (x + y*nx + z*nx*ny) additive gain
-        # on the excitability parameter `a` of the Panfilov reaction: the excited
-        # branch is f = -C2*c + a, so a larger local `a` means stronger/faster cAMP
-        # activation at lit voxels. This is the paper's light -> excitability route.
+        # When set, `light_a` is a non-negative site-indexed (x + y*nx + z*nx*ny)
+        # EXCITABILITY GAIN from focused light. In this Panfilov parameterisation
+        # the medium gets MORE excitable (lower firing threshold, faster wave) as
+        # the parameter `a` is LOWERED toward the oscillatory value a_osc (verified:
+        # a=+0.10 -> slow wave, a=-0.10 -> ~7x faster / autonomous). So light raises
+        # excitability by SUBTRACTING its gain from `a`, clamped at a_osc so a lit
+        # voxel is at most maximally excitable (never a runaway). a_osc is the floor.
         self.light_a = None
 
     def set_light_a(self, light_a) -> None:
-        """Set the per-site additive excitability gain from focused light.
+        """Set the per-site non-negative excitability gain from focused light.
 
-        ``light_a``: site-indexed array (length nx*ny*nz) added to ``a`` in the
-        reaction step, or ``None`` to turn the coupling off. Never changes `a`
-        where light is zero, so absent light reproduces the unlit medium exactly."""
+        ``light_a``: site-indexed array (length nx*ny*nz) SUBTRACTED from ``a`` in
+        the reaction step (lower a = more excitable), or ``None`` to turn the
+        coupling off. Clamped so a_eff >= a_osc. Zero gain leaves `a` unchanged, so
+        absent light reproduces the unlit medium exactly."""
         if light_a is None:
             self.light_a = None
             return
         la = np.asarray(light_a, dtype=float)
         if la.shape != self.v.shape:
             raise ValueError(f"light_a shape {la.shape} != field {self.v.shape}")
-        self.light_a = la
+        self.light_a = np.clip(la, 0.0, None)
 
     def site(self, x, y, z=0):
         nx, ny, _ = self.dims
@@ -120,7 +124,8 @@ class ExcitableField:
             a_eff = self.a
         else:
             base = self.params.a_relay if self.a is None else self.a
-            a_eff = base + self.light_a
+            # light raises excitability by LOWERING a toward a_osc (the floor)
+            a_eff = np.maximum(base - self.light_a, self.params.a_osc)
         c2, self.v = excite_step(c, self.v, params=self.params, a=a_eff, dt=self.dt)
         dc = c2 - c
         for s in np.nonzero(np.abs(dc) > WRITE_EPS)[0]:

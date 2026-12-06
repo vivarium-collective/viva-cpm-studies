@@ -656,6 +656,71 @@ def light_distal_profile(light_field, mask, light_dir=(1.0, 0.0), *, nbins=12):
             "com_frac": com_frac, "n_lit": int(lit.sum())}
 
 
+def wave_region_activity(c_series, steps, *, c_exc=0.1, seconds_per_mcs=SECONDS_PER_MCS):
+    """cAMP wave activity of a region from its mean-activator time series.
+
+    ``c_series`` (T,): mean activator c over a body region at sample times
+    ``steps`` (MCS). The excitable medium fires as travelling pulses; the region's
+    activity is summarised by:
+      firing_rate   upward crossings of ``c_exc`` per 1000 MCS (wave frequency; a
+                    faster/more-excitable region fires more often)
+      mean_activity time-averaged c (stronger activation -> higher)
+      peak          max c reached
+    nan firing_rate if the series never crosses ``c_exc``."""
+    c = np.asarray(c_series, float)
+    st = np.asarray(steps, float)
+    if c.size < 3:
+        return {"firing_rate": float("nan"), "mean_activity": float("nan"), "peak": float("nan")}
+    up = np.nonzero((c[:-1] < c_exc) & (c[1:] >= c_exc))[0]
+    span_mcs = max(st[-1] - st[0], 1.0)
+    return {"firing_rate": float(len(up) / span_mcs * 1000.0),
+            "mean_activity": float(c.mean()), "peak": float(c.max())}
+
+
+def wave_phase_lag(camp_distal, camp_proximal, steps, *, max_lag_frac=0.15):
+    """Cross-correlation lag between the distal and proximal mean-activator series.
+
+    Returns the lag (in MCS) at which ``camp_distal`` best matches ``camp_proximal``:
+    POSITIVE = the distal series lags (wave reaches the proximal side first);
+    NEGATIVE = the distal series LEADS (wave reaches the focused distal side first
+    -- the signature of a faster/phase-advanced wave on the lit side). nan if either
+    series is flat. ``max_lag_frac`` caps the search to +/- that fraction of length."""
+    a = np.asarray(camp_distal, float); b = np.asarray(camp_proximal, float)
+    st = np.asarray(steps, float)
+    m = np.isfinite(a) & np.isfinite(b)
+    a, b = a[m], b[m]
+    if a.size < 8 or a.std() < 1e-6 or b.std() < 1e-6:
+        return float("nan")
+    a = (a - a.mean()) / a.std(); b = (b - b.mean()) / b.std()
+    n = a.size
+    maxlag = max(1, int(n * max_lag_frac))
+    lags = range(-maxlag, maxlag + 1)
+    cc = [np.mean(a[max(0, L):n + min(0, L)] * b[max(0, -L):n + min(0, -L)]) for L in lags]
+    best = list(lags)[int(np.argmax(cc))]
+    dmcs = (st[m][1] - st[m][0]) if m.sum() > 1 else 1.0
+    return float(best * dmcs)
+
+
+def distal_proximal_speedup(camp_distal, camp_proximal, steps, *, c_exc=0.1):
+    """Middle-link readout: is the cAMP wave faster/stronger on the DISTAL (lit,
+    focused) side than the PROXIMAL side? Both are mean-activator series over the
+    body's leading (distal, +light) and trailing (proximal) thirds. Returns the
+    per-region ``wave_region_activity`` plus the distal-minus-proximal deltas and
+    the firing-rate ratio. A positive ``firing_rate_delta`` / ratio > 1 means the
+    focused distal side cycles faster -- the paper's light -> excitability -> wave
+    speed-up link is expressed."""
+    d = wave_region_activity(camp_distal, steps, c_exc=c_exc)
+    p = wave_region_activity(camp_proximal, steps, c_exc=c_exc)
+    fr_ratio = (d["firing_rate"] / p["firing_rate"]
+                if p["firing_rate"] and np.isfinite(p["firing_rate"]) and p["firing_rate"] > 0
+                else float("nan"))
+    return {"distal": d, "proximal": p,
+            "firing_rate_delta": d["firing_rate"] - p["firing_rate"],
+            "firing_rate_ratio": fr_ratio,
+            "mean_activity_delta": d["mean_activity"] - p["mean_activity"],
+            "phase_lag_mcs": wave_phase_lag(camp_distal, camp_proximal, steps)}
+
+
 def group_vs_single_speed(*args, **kwargs):
     """DEFERRED: Fig-4 harness -- group vs single-cell migration speed under
     imposed plane cAMP waves swept over J_cellmedium."""

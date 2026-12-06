@@ -120,6 +120,14 @@ def focused_light(mask: np.ndarray, direction=DEFAULT_DIR, *, n_slug: float = N_
         if flip:
             f = f[:, ::-1]
         out[z] = f
-    if normalize and out.max() > 0:
-        out /= out.max()
+    if normalize:
+        pos = out[out > 0]
+        if pos.size:
+            # normalise by a high percentile (not the single peak voxel) and clip,
+            # so the focal BAND -- not one delta spike -- gets ~unit gain. A real
+            # optical focus has finite width/depth; a near-delta gain over one voxel
+            # cannot perturb a travelling wave. Declared modeling choice.
+            scale = np.quantile(pos, 0.95)
+            if scale > 0:
+                out = np.clip(out / scale, 0.0, 1.0)
     return out
