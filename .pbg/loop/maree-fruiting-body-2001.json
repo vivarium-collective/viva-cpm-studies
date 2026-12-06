@@ -2,7 +2,7 @@
  "schema": "model_build_loop/v1",
  "study": "maree-fruiting-body-2001",
  "question": "Can the CPM \u2014 building on study #1's slug (periodic cAMP waves + wavefront chemotaxis + differential adhesion) plus cell differentiation and extracellular- matrix production \u2014 reproduce Dictyostelium culmination: the \"reverse fountain\" that transforms a mound/slug into a globule of spores on a slender stalk (Mar\u00e9e & Hogeweg, PNAS 98:3879, 2001; Bull. Math. Biol. 64:327, 2002)?\n",
- "state": "AUTHOR",
+ "state": "GIVE_UP",
  "iteration": 0,
  "budget": {
   "max_iterations": 12,
@@ -15,8 +15,42 @@
   "prior_hashes": []
  },
  "reopen_count": 0,
- "last_verdict": null,
- "spike": null,
+ "last_verdict": {
+  "outcome": "honest_negative",
+  "reason": "periodic waves not load-bearing (gravity-window crux 8ffbc58); kinematics reproduce but mechanism does not",
+  "spikes": [
+   "ebfb5a0",
+   "745b71f",
+   "8ffbc58"
+  ],
+  "expressible_wave_driven": false
+ },
+ "spike": {
+  "expressible": false,
+  "artifact": {
+   "commit": "ebfb5a0",
+   "movie": "workspace/foundation_movie/culmination.html",
+   "stalk_vz": [
+    -0.018,
+    -0.008
+   ],
+   "spore_vz": [
+    -0.009,
+    -0.01
+   ],
+   "reverse_fountain": false,
+   "stalk_length_vox": "0.8-1.1 (no column)",
+   "ecm_cells": 9
+  },
+  "note": "SPIKE (commit ebfb5a0): EXPRESSIBLE=NO, but blocker is STRUCTURAL (addressable), not a fundamental wall like #2. No reverse fountain: both lineages stay statically flat (|vz|<0.02) on the substratum. DIAGNOSIS: the study-#1 mound is a sound cone at onset (core_zextent 10, prestalk sorted high), but within 500 MCS of differentiation the cone COLLAPSES flat (spore mean-z 2.8->1.0, stalk 4.0->0.7). Broken link = the FIRST one: prespore upward chemotactic lift. After differentiation the spore mass SINKS toward the apex pacemaker instead of rising - loss of aggregation-stage whole-body cohesion + gentle uniform gravity flatten it before any pressure wave / counter-flow can form. Likely fixes (all provided-mechanism): sustain cohesion through the differentiation transition, stronger spore surface tension to resist collapse, taller box (28 too short), ensure chemotaxis lifts spores to the apex. no_wave control indistinguishable (baseline already dead). NAVIGATE: fix-and-re-spike vs bank."
+ },
  "history": [],
- "log": []
+ "log": [
+  {
+   "kind": "note",
+   "text": "RE-SPIKE (commit 745b71f): EXPRESSIBLE=PARTIAL. The differentiation collapse is FIXED (spore mean-z now RISES 2.6->16.3 vs the prior 2.8->1.0 sink; levers: spore self-cohesion J_SPORE 3->2, J_HETERO 6->4, J_ECM_SPORE 8->6, box nz 28->44, gravity 1.0->0.0 + an absolute ECM base anchor 0.75). A reverse-fountain SIGN appears in baseline seed 1 (stalk_vz -0.68 / spore_vz +1.41) but not seed 2 (stalk +0.02). TWO limiters block a clean reproduction: (1) CONTROL CONFOUND (decisive) - gravity=0 was needed to let spore rise, but that also lets the blob balloon up by surface tension in the no_wave control (spore still rises to z~12-15, s1 even shows stalk-down), so culmination is NOT demonstrably periodic-wave-driven - the paper's load-bearing claim is un-isolated. Waves only ENHANCE separation (+2.09/+1.71 baseline vs +1.47/+0.25 no_wave). (2) stalk descent weak/seed-dependent; head/stalk width ~0.9-1.0 (no slender stalk + bulbous head). CRUX to decide #3: is there a gravity window where the no_wave control FAILS but waves succeed (waves load-bearing)? Agent flagged resolving it = a lift-vs-gravity balance = one discriminating MEASURE (not blind tuning). NAVIGATE: run the crux vs bank partial.",
+   "refs": [],
+   "at_iteration": 0
+  }
+ ]
 }

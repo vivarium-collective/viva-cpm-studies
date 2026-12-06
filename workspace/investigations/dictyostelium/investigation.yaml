@@ -31,9 +31,15 @@ executive:
     pole-clumping not adhesion sorting). Study #2 (phototaxis) CONCLUDED — honest negative:
     the optical lens reproduces faithfully, but frequency-based steering is not expressible
     with the Hogeweg-school Pushchino kinetics (Stage-0 crux probe: <=5% frequency headroom),
-    so a faithful reproduction needs a different excitable model. Foundation finding: the
-    fixed-period pacemaker limits scroll-wave studies; the self-organized-waves question
-    re-opens on its own terms for studies #3/#4.
+    so a faithful reproduction needs a different excitable model. Study #3 (fruiting body /
+    culmination) CONCLUDED — honest negative: the reverse-fountain kinematics ARE expressible
+    once the differentiation-stage collapse is fixed (spore rises, stalk forms and anchors), but
+    a bounded gravity-window crux shows the periodic cAMP waves are NOT load-bearing — both
+    waves and no-wave arms culminate only at zero gravity (a surface-tension artifact) and
+    collapse together once gravity bites, so the paper's central sufficiency claim does not
+    reproduce. Convergent foundation finding across #2 and #3: the single fixed-period pacemaker
+    is the recurring limiter; a self-organized, cell-autonomous cAMP relay is the live rebuild
+    decision for study #4.
   verdict_status: in-progress
   decisions_needed: []
 infrastructure:
@@ -62,7 +68,7 @@ at_a_glance:
 - study: maree-phototaxis-1999
   role: 'Stage 2 — slug phototaxis (lens mechanism); CONCLUDED — honest negative (optical lens reproduces; frequency-steering not expressible with the Pushchino kinetics, Stage-0-quantified ≤5% headroom)'
 - study: maree-fruiting-body-2001
-  role: 'Stage 3 — culmination / fruiting body (reverse fountain); building (scaffolded, paper-grounded tests; periodic pacemaker foundation adequate — no rebuild)'
+  role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — honest negative (kinematics reproduce once the differentiation collapse is fixed, but a gravity-window crux shows the periodic waves are NOT load-bearing — the rise is a zero-gravity surface-tension artifact)'
 - study: maree-culmination-2002
   role: 'Stage 4 — culmination; planned'
 - study: full-cycle-integration

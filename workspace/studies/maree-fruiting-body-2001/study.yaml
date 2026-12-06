@@ -10,10 +10,15 @@ simulator:
     wavefront-chemotaxis + differential adhesion). Adds cell differentiation
     (prestalk->stalk, prespore->spore, pathfinder tip) and extracellular-matrix
     (stalk tube + sheath) production. Spatial movie via viva_cpm.viz.
-status: planned
-phase: Design
+status: evaluated
+phase: Decide
 title: Marée & Hogeweg 2001 — culmination to a fruiting body (the reverse fountain)
-confidence: Planned
+confidence: Refuted
+claim: >
+  The reverse-fountain kinematics (spore rises, stalk forms and anchors) are reproducible once
+  the differentiation collapse is fixed, but the periodic cAMP waves are not load-bearing — a
+  gravity-window crux shows the rise is a zero-gravity surface-tension artifact, not wave-driven
+  chemotaxis, so the paper's central mechanism does not reproduce on the single-pacemaker foundation.
 question: >
   Can the CPM — building on study #1's slug (periodic cAMP waves + wavefront
   chemotaxis + differential adhesion) plus cell differentiation and extracellular-
@@ -57,6 +62,7 @@ preregistered:
     - {test: periodic_waves_are_load_bearing, prior: "removing the periodic cAMP waves abolishes culmination — the pressure waves are load-bearing"}
     - {test: stalk_moves_opposite_to_chemotaxis, prior: "the stalk elongates in the direction OPPOSITE to the chemotactically-moving cells (counter-flow)"}
 key_assumptions:
+  - "CONCLUDED at SPIKE (never locked, per I0 — the wave-driven mechanism is not expressible). The behavior_tests below were not locked; their statuses record SPIKE-stage findings across three probes (first spike ebfb5a0, re-spike 745b71f, gravity-window crux 8ffbc58), not graded runs."
   - "DRAFT — figure targets are from the 2001/2002 ABSTRACTS (full text PMC-restricted); pin exact values before LOCK."
   - "Reuses study #1's periodic pacemaker (periodicity, not frequency, drives the pressure waves — adequate here, unlike study #2)."
   - "Declared (theory, not Marée numbers) until pinned: differentiation rules (prestalk->stalk / prespore->spore / inactive pathfinder tip), ECM secretion + its adhesion/rigidity, and the culmination initial condition (a formed mound/slug)."
@@ -83,45 +89,50 @@ behavior_tests:
     measure: stalk_vz_minus_spore_vz
     pass_if: "DRAFT: stalk cells net-move down and spore cells net-move up (opposite signs), clearly separated"
     cites: [maree2001, maree2002]
-    status: planned
-    result: PENDING
+    status: demonstrated
+    result: DEMONSTRATED
     paper_reference: "Marée & Hogeweg 2001 (reverse fountain) — pin before lock"
+    note: "RE-SPIKE (745b71f): the kinematic sign appears — once the collapse is fixed, the spore mass rises (Δz~10) and a reverse-fountain sign (stalk_vz<0<spore_vz) occurs at zero gravity (baseline s1 stalk -0.68 / spore +1.41; 3/4 g=0 cells True). But it is NOT wave-attributable (see periodic_waves_are_load_bearing) and the stalk-down leg is seed-dependent (1/2 seeds)."
   - name: stalk_elongates_down_and_anchors
     classification: ordinal
     gate_class: acceptance_criterion
     measure: stalk_length_and_anchor
     pass_if: "DRAFT: a stalk elongates straight downward and its base reaches the substratum"
     cites: [maree2002]
-    status: planned
-    result: PENDING
+    status: demonstrated
+    result: DEMONSTRATED
     paper_reference: "Marée & Hogeweg 2002 (stalk elongation + anchoring)"
+    note: "RE-SPIKE (745b71f): at zero gravity a stalk column forms (stalk_len ~19-36 in the 44-tall box) and its base anchors to the substratum (absolute ECM base pin, anchored=True). Kinematically reproduced, but as part of the gravity-free regime that the crux shows is not wave-driven."
   - name: spore_head_on_slender_stalk
     classification: ordinal
     gate_class: acceptance_criterion
     measure: head_over_stalk_width
     pass_if: "DRAFT: final form is a spore mass atop a thin stalk (head/stalk width ratio well above 1)"
     cites: [maree2001, maree2002]
-    status: planned
-    result: PENDING
+    status: refuted
+    result: REFUTED
     paper_reference: "Marée & Hogeweg 2001/2002 (final morphology)"
+    note: "RE-SPIKE (745b71f): head/stalk width ~0.9-1.0 — the two lineages did not segregate into a thin stalk + bulbous head; the stalk lineage rides up a full-height column of roughly the head's width. The slender-stalk-with-spore-head morphology is not reproduced."
   - name: periodic_waves_are_load_bearing
     classification: directional
     gate_class: acceptance_criterion
     measure: culmination_progress
     pass_if: "DRAFT: no-wave control fails to culminate (pressure waves load-bearing)"
     cites: [maree2001]
-    status: planned
-    result: PENDING
+    status: refuted
+    result: REFUTED
     paper_reference: "mechanism control (study-defined; 2001: periodic motion essential)"
+    note: "CRUX (8ffbc58): the decisive negative. A bounded gravity sweep (g in {0,0.05,0.1,0.2,0.3,0.4,0.6} x waves/no-wave x 2 seeds) finds NO g* where the waves arm culminates while no_wave fails: both arms culminate only at g=0 (waves Δz 10.8/10.8 vs no_wave 8.0/7.0) and both collapse together at g>=0.05 (Δz<1). So the g=0 rise is gravity-free surface-tension ballooning, not wave-driven chemotaxis; the waves add only a small sub-threshold lift. The paper's load-bearing-periodic-waves claim does not reproduce on this foundation."
   - name: stalk_moves_opposite_to_chemotaxis
     classification: directional
     gate_class: acceptance_criterion
     measure: stalk_vs_chemotaxis_direction
     pass_if: "DRAFT: the stalk elongates opposite to the net chemotactic cell motion (counter-flow)"
     cites: [maree2002]
-    status: planned
-    result: PENDING
+    status: not_expressible
+    result: NOT_EXPRESSIBLE
     paper_reference: "Marée & Hogeweg 2002 (counter-flow signature)"
+    note: "RE-SPIKE/CRUX: a counter-flow sign (stalk down while spore up) appears only in 1/2 seeds at g=0, and the crux shows that whole regime is not wave-driven. With no isolated wave-driven chemotaxis there is no pressure-wave counter-flow to demonstrate; moot, like the phototaxis lens-control in study #2."
 conditions:
   baseline:
     name: culmination
@@ -139,10 +150,57 @@ conditions:
       description: "Control — ECM production off; expect no stable stalk."
 runs: []
 gate_status: not_run
-findings: []
+findings:
+  - id: F-01
+    kind: computational
+    status: confirms
+    statement: >
+      The reverse-fountain KINEMATICS are expressible once the differentiation-stage collapse
+      is fixed. The first spike showed the study-#1 cone pancakes within 500 MCS of
+      differentiation (spore mean-z sinking 2.8->1.0); sustaining cohesion through the
+      transition (spore self-cohesion and heterotypic J lowered), a taller box (nz 28->44),
+      zero global gravity, and an absolute ECM base anchor fix it — the spore mass now rises
+      (Δz~10), a stalk column forms and anchors to the substratum, and a reverse-fountain sign
+      (stalk down / spore up) appears at zero gravity. The differentiation + ECM building blocks
+      compose on the slug substrate. (SPIKE commits ebfb5a0, 745b71f.)
+  - id: F-02
+    kind: computational
+    status: refutes
+    statement: >
+      The periodic cAMP waves are NOT load-bearing for culmination on this foundation — the
+      paper's central claim does not reproduce. A bounded gravity-window crux (g in
+      {0,0.05,0.1,0.2,0.3,0.4,0.6} x waves/no-wave x 2 seeds, varying only gravity) finds no g*
+      where the waves arm culminates while the no-wave control fails: both arms culminate only at
+      g=0 (waves spore Δz 10.8/10.8 vs no-wave 8.0/7.0) and both collapse together at g>=0.05
+      (Δz<1, stalk ~1-3 voxels). So the g=0 rise that made culmination "work" is gravity-free
+      surface-tension ballooning into the tall box, not chemotactic work done by the waves; the
+      waves contribute only a small sub-threshold extra lift that never flips the binary. (CRUX
+      commit 8ffbc58.)
+  - id: F-03
+    kind: methodological
+    status: open
+    statement: >
+      This negative is bounded by the minimal spike wiring: one apex pacemaker, Panfilov
+      (Pushchino) kinetics, reduced scale (nz=44, 64 cells), and a simple ECM pin. The most
+      plausible rescue is the same architecture study #2 flagged — a cell-autonomous, self-
+      organized cAMP relay (every cell relays, as in real Dictyostelium) rather than a single
+      external pacemaker, which would generate stronger, spatially distributed pressure waves
+      that might do real chemotactic lifting against gravity; a richer ECM stalk tube could also
+      change the lift/gravity balance. Both are substantial rebuilds, deferred. A stronger
+      chemotaxis coupling widens the waves-advantage but, as a held-constant knob, tuning it to
+      cross threshold would be result-forcing and was not done.
 conclusion: >
-  Planned. Stage 3: reproduce Dictyostelium culmination (the reverse fountain) by adding
-  cell differentiation + ECM to study #1's slug substrate. The periodic-pressure-wave
-  mechanism means the existing pacemaker foundation is adequate (no rebuild). Next: a
-  feasibility SPIKE — can the foundation + differentiation + ECM express a downward
-  stalk + upward spore head? — before LOCK. Source: Marée & Hogeweg 2001/2002 (PubMed).
+  Concluded at the SPIKE stage as an honest, quantitatively characterized NEGATIVE (never
+  locked, per I0 — a contract is not frozen against a phenomenon the simulator cannot express).
+  Three probes settled it: the reverse-fountain kinematics ARE expressible once the
+  differentiation-stage collapse is fixed (F-01 — spore rises, stalk forms and anchors, a
+  fountain sign appears), but a gravity-window crux shows the periodic cAMP waves are NOT
+  load-bearing (F-02 — the g=0 rise is a surface-tension artifact of removing gravity, and no
+  gravity regime makes culmination depend on the waves). This refutes, for this foundation, the
+  paper's central sufficiency claim that periodic-wave-induced pressure waves drive culmination;
+  it is not a claim about the biology. A faithful reproduction most plausibly needs a self-
+  organized, cell-autonomous cAMP relay rather than the single fixed-period pacemaker (F-03) —
+  the same architectural limit study #2 reached from the phototaxis side. Banked; the investigation
+  proceeds to study #4 (culmination, Marée & Hogeweg 2002), where the self-organized-waves
+  rebuild is the live decision. Source: Marée & Hogeweg 2001/2002 (PubMed; DOIs in
+  workspace/references/maree_culmination_figure_targets.md).
