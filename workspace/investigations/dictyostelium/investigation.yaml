@@ -1,0 +1,59 @@
+schema_version: 2
+name: dictyostelium
+title: Dictyostelium — the CPM life cycle, reproduced and integrated
+created: '2026-12-06'
+status: running
+question: >
+  Can one integrated Cellular Potts framework reproduce the classic CPM models of
+  the Dictyostelium discoideum life cycle — aggregation into a mound and slug
+  (Savill & Hogeweg 1997), slug phototaxis (Marée, Panfilov & Hogeweg 1999),
+  fruiting-body formation (Marée & Hogeweg 2001) and culmination (Marée & Hogeweg
+  2002) — each as a figure-match reproduction, and then be integrated so the full
+  developmental cycle emerges from the same cell behaviors and interactions?
+hypothesis: >
+  A single CPM substrate — differential adhesion, an excitable cAMP medium whose
+  waves emanate from autocycling cells, and wavefront-gated chemotaxis — is
+  sufficient to produce each life-cycle stage, and composing these mechanisms in
+  one simulation yields the aggregation → mound → slug → culmination → fruiting-body
+  sequence without stage-specific machinery.
+executive:
+  what_is_this: >
+    A reproduction-then-integration program: four single-stage figure-match studies
+    of the canonical Hogeweg-school CPM Dictyostelium papers, built on a shared
+    excitable-cAMP + wavefront-chemotaxis foundation on the viva-cpm engine, then a
+    capstone that integrates them into one developmental cycle (bounded qualitative
+    emergence).
+  verdict: in progress — foundation shipped; study #1 (aggregation) mechanism feasibility confirmed (SPIKE).
+  verdict_status: in-progress
+  decisions_needed: []
+infrastructure:
+  note: >
+    This is an investigation branch (NOT a merge target). Reusable infrastructure
+    ships via separate feature PRs against the respective repos; this branch carries
+    the study content (YAMLs, references, reports).
+  companion_feature_prs:
+  - repo: vivarium-collective/viva-cpm-studies
+    pr: 1
+    title: Dictyostelium foundations (excitable cAMP + wavefront chemotaxis + kinematics)
+    state: draft-investigation-branch
+  - repo: vivarium-collective/viva-cpm
+    pr: 105
+    title: 'viva_cpm.viz — reusable CPM spatial-movie flipbook (+ scalar field overlay)'
+    state: open
+studies:
+- savill-hogeweg-1997
+- maree-phototaxis-1999
+- maree-fruiting-body-2001
+- maree-culmination-2002
+- full-cycle-integration
+at_a_glance:
+- study: savill-hogeweg-1997
+  role: 'Stage 1 — aggregation → mound → slug (3D); building (SPIKE passed)'
+- study: maree-phototaxis-1999
+  role: 'Stage 2 — slug phototaxis; planned'
+- study: maree-fruiting-body-2001
+  role: 'Stage 3 — fruiting-body formation; planned'
+- study: maree-culmination-2002
+  role: 'Stage 4 — culmination; planned'
+- study: full-cycle-integration
+  role: 'Capstone — integrated developmental cycle (bounded qualitative emergence); planned'
