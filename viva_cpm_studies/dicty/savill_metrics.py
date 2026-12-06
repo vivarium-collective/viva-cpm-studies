@@ -725,3 +725,84 @@ def group_vs_single_speed(*args, **kwargs):
     """DEFERRED: Fig-4 harness -- group vs single-cell migration speed under
     imposed plane cAMP waves swept over J_cellmedium."""
     raise NotImplementedError("Fig-4 group-vs-single harness deferred")
+
+
+# ------------------------------------------------------------------ culmination
+# Reverse-fountain observables (study #3 SPIKE). Inputs: coms (T, N, 3) over the
+# CULMINATION phase, steps (T,) MCS, and the prestalk- / prespore-DERIVED lineage
+# id lists from savill_culmination (stalk lineage = stalk + pathfinder + deposited
+# ECM). Measured on COMs only (no tuning, no fabricated numbers).
+def _group_mean_z(coms, ids):
+    """(T,) mean z of a lineage over samples (nan if the lineage is empty)."""
+    coms = np.asarray(coms, float)
+    ids = [i for i in ids if 0 <= i < coms.shape[1]]
+    if not ids:
+        return np.full(coms.shape[0], np.nan)
+    return coms[:, ids, 2].mean(axis=1)
+
+
+def vertical_velocity(coms, steps, ids, *, seconds_per_mcs=SECONDS_PER_MCS):
+    """Signed vertical velocity of a lineage: slope of its mean z vs MCS, in
+    voxels per 1000 MCS (least-squares over the phase). >0 = net UP, <0 = DOWN.
+    nan if the lineage is empty or < 2 samples."""
+    z = _group_mean_z(coms, ids)
+    st = np.asarray(steps, float)
+    m = ~np.isnan(z)
+    if m.sum() < 2:
+        return float("nan")
+    slope = float(np.polyfit(st[m], z[m], 1)[0])    # voxels / MCS
+    return slope * 1000.0
+
+
+def culmination_flow(coms, steps, stalk_ids, spore_ids):
+    """Reverse-fountain counter-flow test (the EXPRESSIBLE criterion).
+
+    Returns stalk_vz and spore_vz (signed voxels per 1000 MCS; see
+    ``vertical_velocity``), their separation spore_vz - stalk_vz, the endpoint
+    mean-z change of each lineage, and ``reverse_fountain`` = (stalk moves DOWN and
+    spore moves UP), i.e. stalk_vz < 0 < spore_vz."""
+    svz = vertical_velocity(coms, steps, stalk_ids)
+    pvz = vertical_velocity(coms, steps, spore_ids)
+    sz, pz = _group_mean_z(coms, stalk_ids), _group_mean_z(coms, spore_ids)
+    return {"stalk_vz": svz, "spore_vz": pvz, "separation": pvz - svz,
+            "stalk_dz": float(sz[-1] - sz[0]), "spore_dz": float(pz[-1] - pz[0]),
+            "reverse_fountain": bool(svz < 0 < pvz)}
+
+
+def _xy_width(frame, ids):
+    """2 x RMS xy spread (~diameter) of a cell group at one frame."""
+    p = np.asarray(frame)[ids][:, :2]
+    return float(2.0 * np.sqrt(np.mean(np.sum((p - p.mean(0)) ** 2, axis=1) / 2.0)))
+
+
+def stalk_geometry(coms, stalk_ids, spore_ids, *, substratum_z=2.0, last_frac=0.2):
+    """Final-morphology observables, averaged over the last ``last_frac`` samples.
+
+    stalk_length   max - min z of the stalk lineage's COMs (how far it extends).
+    stalk_base_z   mean of the lowest stalk-lineage COM z (near 0 = at the ground).
+    anchored       stalk_base_z <= ``substratum_z`` (base reaches the substratum).
+    head_width/stalk_width  xy diameters (~2 RMS) of spore vs stalk lineages.
+    head_stalk_width_ratio  head_width / stalk_width (a spore head on a thin stalk
+                   gives a ratio > 1). nan where a lineage is empty."""
+    coms = np.asarray(coms, float)
+    stalk = [i for i in stalk_ids if i < coms.shape[1]]
+    spore = [i for i in spore_ids if i < coms.shape[1]]
+    k = max(1, int(len(coms) * last_frac))
+    lengths, bases, hw, sw = [], [], [], []
+    for f in coms[-k:]:
+        if stalk:
+            zs = f[stalk][:, 2]
+            lengths.append(float(zs.max() - zs.min()))
+            bases.append(float(zs.min()))
+            sw.append(_xy_width(f, stalk))
+        if spore:
+            hw.append(_xy_width(f, spore))
+    base_z = float(np.mean(bases)) if bases else float("nan")
+    head_w = float(np.mean(hw)) if hw else float("nan")
+    stalk_w = float(np.mean(sw)) if sw else float("nan")
+    return {"stalk_length": float(np.mean(lengths)) if lengths else float("nan"),
+            "stalk_base_z": base_z,
+            "anchored": bool(base_z <= substratum_z) if bases else False,
+            "head_width": head_w, "stalk_width": stalk_w,
+            "head_stalk_width_ratio": head_w / stalk_w
+            if (stalk_w and stalk_w > 1e-9) else float("nan")}
