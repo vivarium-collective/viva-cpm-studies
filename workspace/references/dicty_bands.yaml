@@ -34,22 +34,26 @@ kinetics:
     dx_pde: {value: 0.37,   source: "Maree 2002, Fig. 1 caption; Maree 2001, Methods; Maree 1999, Fig. 1 caption"}
 camp_diffusion_D:
   value: 1.0
-  units: "dimensionless (PDE units; dx=0.37, dt=0.01). Physical D follows from the scaling below: D_phys = 1*(5 um/0.37)^2/(0.1 s/0.01) ~ 18 um^2/s, NOT stated by the papers (derived; far below measured cAMP diffusion, so the scaling matches wave speed/period, not physical D)"
+  units: "dimensionless (PDE units; dx=0.37, dt=0.01). Physical D (derived_physical) is NOT stated by the papers; far below measured cAMP diffusion, so the scaling matches wave speed/period, not physical D"
   source: "Maree 2002, Fig. 1 caption (D_c = 1)"
+  derived_physical: {value: 18.3, units: "um^2/s", source: "derived - workspace/references/derivations/camp_wave_derivation.py"}
 wave_speed:
   value: 200
   units: "um/min (published target); model-unit equivalent 0.0654 grid points per CPM time step (derived)"
-  source: "Maree 2002, Sec. 3 (scaling paragraph: 'signal propagation velocity around 200 um/min', citing Siegert & Weijer 1989). Derived check: 1D simulation of the Fig. 1 parameters gives 0.0654 grid pt/step = 196 um/min at 5 um & 0.1 s (this repo, tools run 2026-12-05)"
+  source: "Maree 2002, Sec. 3 (scaling paragraph: 'signal propagation velocity around 200 um/min', citing Siegert & Weijer 1989). Derived check (0.0654 grid pt/step = 196 um/min at 5 um & 0.1 s): derived - workspace/references/derivations/camp_wave_derivation.py"
   provenance: "published target; model value derived"
 wave_period:
-  value: [2, 3]
-  units: "min (published range, slug stage)"
-  source: "Maree 2002, Sec. 3 ('characteristic periodicity of 2-3 min', citing Siegert & Weijer 1992). Derived check: isolated oscillator a=-0.1 has period 13.53 dimensionless time = 1353 steps = 2.26 min at 0.1 s/step (this repo). Savill 1997, Fig. 1 caption: 7 waves per 50 min = ~7.1 min (aggregation-stage, 0.3 s/step)"
-  provenance: "published range; model value derived"
+  value_min: 2
+  value_max: 3
+  units: "min (published range, slug stage); figure-match gate uses this range directly"
+  source: "Maree 2002, Sec. 3 ('characteristic periodicity of 2-3 min', citing Siegert & Weijer 1992)"
+  provenance: "published"
+  derived_check: {value: 2.26, units: "min (isolated oscillator a=-0.1, 1353 steps at 0.1 s/step)", source: "derived - workspace/references/derivations/camp_wave_derivation.py"}
+  savill1997_aggregation: {value: 7.1, units: "min (7 waves per 50 min, 0.3 s/step)", source: "Savill 1997, Fig. 1 caption"}
 refractory_period:
   value: 1.28
   units: "min (derived: time r > r_th = 0.2 after the wavefront, a=0.1 relay medium, 766 steps at 0.1 s/step)"
-  source: "DERIVED from Maree 2002 Eqs. 4-5 + Fig. 1 parameters + r_th (Sec. 2.3). No paper states a numeric refractory period; Maree 2002 Fig. 2 caption defines the refractory region as c < c_th and r > r_th (qualitative)"
+  source: "derived - workspace/references/derivations/camp_wave_derivation.py; from Maree 2002 Eqs. 4-5 + Fig. 1 parameters + r_th (Sec. 2.3). No paper states a numeric refractory period; Maree 2002 Fig. 2 caption defines the refractory region as c < c_th and r > r_th (qualitative)"
   provenance: "derived (not published)"
 chemotaxis_form: "Copy-attempt energy bias toward higher cAMP: dH' = dH - mu*(c_automaton - c_neighbor) (c at the extending automaton minus c at the neighbour it would overwrite), i.e. chemotaxis up the local spatial cAMP gradient; active only while c > c_th (0.05) and r < r_th (0.2), i.e. on the rising wavefront, switched off in refractory/back-of-wave states. Stalk, pathfinder and slime sheath types do not respond or signal."
 chemotaxis_strength:
@@ -59,4 +63,10 @@ scaling:
   mcs_to_time: "1 CPM time step (= 1 PDE solve) = 0.1 s (Maree 2002/2001/1999); 0.3 s in Savill 1997"
   lattice_to_space: "1 grid point = 5 um (Maree 2002/1999); Maree 2001 'one grid interval' scaled likewise"
   source: "Maree 2002, Sec. 3 and Fig. 1 caption; Maree 1999, Fig. 1 caption; Maree 2001, Methods; Savill 1997, Fig. 1 caption"
-tolerances: {wave_speed_rel: 0.2, refractory_rel: 0.2, wave_period_rel: 0.2}
+# Figure-match tolerances. DEFAULTS chosen by us; not from any paper.
+# wave_period gate: use the PUBLISHED range [value_min, value_max] directly;
+# wave_period_rel is only a fallback for a scalar comparison (belt-and-suspenders).
+tolerances:
+  wave_speed_rel:    {value: 0.2, source: "DEFAULT chosen by us for figure-match bands, not from any paper"}
+  refractory_rel:    {value: 0.2, source: "DEFAULT chosen by us for figure-match bands, not from any paper"}
+  wave_period_rel:   {value: 0.2, source: "DEFAULT chosen by us for figure-match bands, not from any paper; secondary to the published wave_period range"}

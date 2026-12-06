@@ -61,14 +61,17 @@ Chemotaxis is a bias on the CPM copy attempt, up the local cAMP gradient: `dH' =
 | Paper | CPM time step | Grid point | Notes |
 |---|---|---|---|
 | Marée 2002 / 1999 / 2001 | 0.1 s (one PDE solve) | 5 um | 2D |
-| Savill 1997 | about 0.3 s | about 8 um^3 per point (as printed) | 3D |
+| Savill 1997 | about 0.3 s (Fig. 1 caption) | about 8 "mm3" per grid point, as printed in the Fig. 1 caption (likely um^3, unverified); 3D | one PDE solve per step |
 
 ## Other CPM values seen (not needed for cAMP, recorded for later tasks)
 
 Marée 2002 Fig. 1: T = 6, lambda = 1, H_diss = 0.8, H_diss(tube) = 30, V = 30 for cells; Table 1 gives the J matrix. Marée 1999 Fig. 1: T = 2, V = 30, lambda = 0.6. Savill 1997: V = 68, J values in Fig. 1 caption.
 
+## Reproducing the derived values
+
+`python -I workspace/references/derivations/camp_wave_derivation.py` prints the oscillator period, wave speed, refractory duration and physical D cited above. It is a provisional check; Task 2's oracle supersedes it.
+
 ## Caveats
 
-- The refractory period and physical D are derived or unspecified, as flagged above. Tolerances in `dicty_bands.yaml` (20% relative) are our defaults; the papers give ranges only for wave period (2-3 min).
-- The derivation script was a throwaway 1D explicit-Euler solve using exactly the published parameters; Task 2 should re-derive these inside the real process tests.
+- The refractory period and physical D are derived or unspecified, as flagged above. Tolerances in `dicty_bands.yaml` (20% relative) are our defaults, each labelled as such; the papers give a range only for wave period (2-3 min), which the gate uses directly (`value_min`/`value_max`).
 - Text was extracted from PDFs with pdftotext; Greek symbols in Marée 1999 were garbled by the OCR layer (mu, lambda, eps) and were read from context and cross-checked against the 2001/2002 papers.

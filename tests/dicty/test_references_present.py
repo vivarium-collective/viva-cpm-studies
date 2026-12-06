@@ -31,3 +31,27 @@ def test_kinetics_doc_has_required_fields():
     doc = (WS / "workspace/references/dicty-cAMP-kinetics.md").read_text()
     for k in REQUIRED_KEYS:
         assert k in doc, f"missing {k}"
+
+
+def _walk(node, path=""):
+    if isinstance(node, dict):
+        has_num = any(k.startswith("value") and isinstance(v, (int, float))
+                      and not isinstance(v, bool) for k, v in node.items())
+        if has_num:
+            yield path, node
+        for k, v in node.items():
+            yield from _walk(v, f"{path}.{k}")
+
+
+def test_bands_yaml_every_numeric_entry_has_source():
+    p = WS / "workspace/references/dicty_bands.yaml"
+    assert p.exists()
+    data = yaml.safe_load(p.read_text())
+    entries = list(_walk(data))
+    assert len(entries) >= 15
+    for path, d in entries:
+        assert isinstance(d.get("source"), str) and d["source"].strip(), f"no source at {path}"
+    for k in ("wave_speed_rel", "refractory_rel", "wave_period_rel"):
+        assert data["tolerances"][k]["source"]
+    wp = data["wave_period"]
+    assert wp["value_min"] < wp["value_max"] and "value" not in wp
