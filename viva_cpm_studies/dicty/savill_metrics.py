@@ -150,6 +150,64 @@ def aggregation_progress(coms, centre, types=None, r_core=8.0):
             "n_core": n_core.tolist(), "r_core": r_core}
 
 
+# ------------------------------------------------------------------ DIAGNOSTICS
+# DIAGNOSTIC readouts (NOT test observables; the locked behavior_tests do not use
+# them). Added to discriminate "sorting is real but the anterior metric cannot
+# see it" (tip/radial sorting) from "no sorting at this scale/duration".
+# prestalk = {PRESTALK, PRESTALK_REFR}, prespore = {PRESPORE, PRESPORE_REFR};
+# autocycling cells are excluded from both groups.
+def tip_sorting(coms, types, centre, *, r_agg=12.0, top_q=0.75):
+    """DIAGNOSTIC. Height (z) sorting of prestalk vs prespore over time.
+
+    Aggregate = prestalk+prespore cells whose xy COM is within ``r_agg`` of
+    ``centre`` (re-evaluated each sample). Returns series dict:
+      z_prestalk, z_prespore  mean z of each group in the aggregate
+      dz                      z_prestalk - z_prespore (>0: prestalk above = tip)
+      top_frac                fraction of prestalk in the top quartile of the
+                              aggregate's z (>= ``top_q`` quantile); chance 0.25
+      n_agg                   aggregate size
+    nan where a group is empty in the aggregate."""
+    coms = np.asarray(coms, dtype=float); t = np.asarray(types)
+    ps, pp = _mask(t, _PRESTALK), _mask(t, _PRESPORE)
+    out = {k: [] for k in ("z_prestalk", "z_prespore", "dz", "top_frac", "n_agg")}
+    nan = float("nan")
+    for f in coms:
+        d = np.hypot(f[:, 0] - centre[0], f[:, 1] - centre[1])
+        a = (ps | pp) & (d <= r_agg)
+        a_s, a_p = a & ps, a & pp
+        zs = f[a_s, 2].mean() if a_s.any() else nan
+        zp = f[a_p, 2].mean() if a_p.any() else nan
+        if a.sum() >= 3 and a_s.any():
+            top = f[a, 2] >= np.quantile(f[a, 2], top_q)
+            tf = float(top[ps[a]].mean())
+        else:
+            tf = nan
+        for k, v in (("z_prestalk", zs), ("z_prespore", zp), ("dz", zs - zp),
+                     ("top_frac", tf), ("n_agg", int(a.sum()))):
+            out[k].append(float(v) if k != "n_agg" else v)
+    return out
+
+
+def radial_sorting(coms, types, centre, *, r_core=8.0):
+    """DIAGNOSTIC. Core-vs-shell sorting of prestalk vs prespore over time.
+
+    Uses all prestalk/prespore cells; distance = xy COM distance to ``centre``
+    (same convention as ``aggregation_progress``). Returns series dict:
+      d_prestalk, d_prespore  mean distance of each group
+      dd                      d_prestalk - d_prespore (<0: prestalk nearer core)
+      core_prestalk, core_prespore  fraction of each group within ``r_core``
+      core_diff               core_prestalk - core_prespore (>0: prestalk to core)"""
+    coms = np.asarray(coms, dtype=float); t = np.asarray(types)
+    ps, pp = _mask(t, _PRESTALK), _mask(t, _PRESPORE)
+    d = np.hypot(coms[:, :, 0] - centre[0], coms[:, :, 1] - centre[1])
+    dps, dpp = d[:, ps], d[:, pp]
+    cps, cpp = (dps <= r_core).mean(axis=1), (dpp <= r_core).mean(axis=1)
+    return {"d_prestalk": dps.mean(axis=1).tolist(), "d_prespore": dpp.mean(axis=1).tolist(),
+            "dd": (dps.mean(axis=1) - dpp.mean(axis=1)).tolist(),
+            "core_prestalk": cps.tolist(), "core_prespore": cpp.tolist(),
+            "core_diff": (cps - cpp).tolist()}
+
+
 def edge_gain(series, frac=0.2):
     """(first-fifth mean, last-fifth mean, last - first) of a series."""
     s = np.asarray(series, dtype=float)

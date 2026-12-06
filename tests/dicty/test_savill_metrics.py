@@ -84,3 +84,33 @@ def test_runner_load_bearing_direction():
         assert r["coms"].shape[0] == 1500 // 20 + 1 and np.isfinite(r["coms"]).all()
         gain[name] = summarise(r)["occ"][2]
     assert gain["baseline"] > gain["no_wave"] and gain["baseline"] > gain["ungated"], gain
+
+
+# ---- diagnostics (tip / radial sorting)
+def _sort_cfg(prestalk_high):
+    import numpy as np
+    from viva_cpm_studies.dicty.savill_aggregation import PRESTALK, PRESPORE, PRESTALK_REFR
+    types = np.array([0, PRESTALK, PRESTALK_REFR, PRESPORE, PRESPORE, PRESPORE, PRESPORE])
+    f = np.zeros((7, 3)); f[:, 0] = 24; f[:, 1] = 24
+    f[1:3, 2] = 10 if prestalk_high else 2
+    f[3:, 2] = 2 if prestalk_high else 10
+    return np.stack([f, f]), types
+
+
+def test_tip_sorting_sign():
+    from viva_cpm_studies.dicty import savill_metrics as M
+    c, t = _sort_cfg(True)
+    r = M.tip_sorting(c, t, (24, 24))
+    assert r["dz"][0] == 8 and r["top_frac"][0] == 1.0
+    c, t = _sort_cfg(False)
+    r = M.tip_sorting(c, t, (24, 24))
+    assert r["dz"][0] == -8 and r["top_frac"][0] == 0.0
+
+
+def test_radial_sorting_core():
+    import numpy as np
+    from viva_cpm_studies.dicty import savill_metrics as M
+    c, t = _sort_cfg(True)
+    c = c.copy(); c[:, 1:3, 0] = 25; c[:, 3:, 0] = 24 + 20   # prestalk at core, prespore at shell
+    r = M.radial_sorting(c, t, (24, 24))
+    assert r["dd"][0] < 0 and r["core_diff"][0] == 1.0
