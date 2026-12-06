@@ -65,6 +65,26 @@ class ExcitableField:
         self.v = np.zeros(nx * ny * nz)
         self._pacemakers = []  # [site_index_list, period, amplitude]
         self.t = 0
+        # Phototaxis coupling (OFF by default -> study #1 behaviour is unchanged).
+        # When set, `light_a` is a site-indexed (x + y*nx + z*nx*ny) additive gain
+        # on the excitability parameter `a` of the Panfilov reaction: the excited
+        # branch is f = -C2*c + a, so a larger local `a` means stronger/faster cAMP
+        # activation at lit voxels. This is the paper's light -> excitability route.
+        self.light_a = None
+
+    def set_light_a(self, light_a) -> None:
+        """Set the per-site additive excitability gain from focused light.
+
+        ``light_a``: site-indexed array (length nx*ny*nz) added to ``a`` in the
+        reaction step, or ``None`` to turn the coupling off. Never changes `a`
+        where light is zero, so absent light reproduces the unlit medium exactly."""
+        if light_a is None:
+            self.light_a = None
+            return
+        la = np.asarray(light_a, dtype=float)
+        if la.shape != self.v.shape:
+            raise ValueError(f"light_a shape {la.shape} != field {self.v.shape}")
+        self.light_a = la
 
     def site(self, x, y, z=0):
         nx, ny, _ = self.dims
@@ -96,7 +116,12 @@ class ExcitableField:
         w, idx = self.world, self.field_idx
         w.advance_fields(1)
         c = np.asarray(w.field_conc(idx), dtype=float)
-        c2, self.v = excite_step(c, self.v, params=self.params, a=self.a, dt=self.dt)
+        if self.light_a is None:
+            a_eff = self.a
+        else:
+            base = self.params.a_relay if self.a is None else self.a
+            a_eff = base + self.light_a
+        c2, self.v = excite_step(c, self.v, params=self.params, a=a_eff, dt=self.dt)
         dc = c2 - c
         for s in np.nonzero(np.abs(dc) > WRITE_EPS)[0]:
             x = int(s % nx); y = int((s // nx) % ny); z = int(s // (nx * ny))

@@ -543,6 +543,119 @@ def wave_axis_direction(field_xy, field_steps, coms, steps, types, start, *, end
     return out
 
 
+# ------------------------------------------------------------------ phototaxis
+def slug_heading_turn(coms, types, start, light_dir=(1.0, 0.0), *, end=None, link=LINK):
+    """Net migration heading of the slug and the signed turn TOWARD the light axis.
+
+    Slug phase = aggregate-COM track over samples [start, end] (default last),
+    split into a first and second half. Headings are the net COM displacement in
+    each half. ``light_dir`` is the lateral beam direction in the ground plane
+    (+x in the spike). Signed angle from the light axis to a heading is in
+    (-180, 180]; ``turn_toward_light_deg`` = |angle(first half)| - |angle(second
+    half)|, so POSITIVE means the slug rotated its heading TOWARD the light axis
+    over the phase, negative = away. Returns a dict:
+      net_heading        unit xy 2-vector of the whole-phase net displacement
+      net_angle_to_light_deg  angle between net heading and light axis (unsigned)
+      turn_toward_light_deg   first-half |angle| minus second-half |angle|
+      turn_signed_deg    second-half minus first-half SIGNED angle-from-light
+                         (sign = turn direction: + = counter-clockwise from light)
+      heading_first/heading_second  the half headings (unit xy)
+      net_displacement   |net_xy| in voxels (0 -> headings undefined/nan)
+    """
+    com = aggregate_com(np.asarray(coms, float), types, link)
+    end = len(com) - 1 if end is None else end
+    seg = com[start:end + 1, :2]
+    nan = float("nan")
+    out = {"net_heading": (nan, nan), "net_angle_to_light_deg": nan,
+           "turn_toward_light_deg": nan, "turn_signed_deg": nan,
+           "heading_first": (nan, nan), "heading_second": (nan, nan),
+           "net_displacement": 0.0}
+    if len(seg) < 3:
+        return out
+    L = np.asarray(light_dir, float)[:2]
+    L = L / max(np.linalg.norm(L), 1e-12)
+    mid = len(seg) // 2
+    v1, v2 = seg[mid] - seg[0], seg[-1] - seg[mid]
+    vnet = seg[-1] - seg[0]
+
+    def unit(v):
+        n = np.linalg.norm(v)
+        return v / n if n > 1e-9 else np.array([nan, nan])
+
+    def signed_angle_from_light(v):
+        u = unit(v)
+        if np.isnan(u).any():
+            return nan
+        # angle of u measured from L, positive = counter-clockwise, in degrees
+        return float(np.degrees(np.arctan2(L[0] * u[1] - L[1] * u[0], L[0] * u[0] + L[1] * u[1])))
+
+    a1, a2 = signed_angle_from_light(v1), signed_angle_from_light(v2)
+    unet = unit(vnet)
+    out["net_displacement"] = float(np.linalg.norm(vnet))
+    out["heading_first"] = tuple(float(x) for x in unit(v1))
+    out["heading_second"] = tuple(float(x) for x in unit(v2))
+    if not np.isnan(unet).any():
+        out["net_heading"] = (float(unet[0]), float(unet[1]))
+        out["net_angle_to_light_deg"] = abs(signed_angle_from_light(vnet))
+    if not (np.isnan(a1) or np.isnan(a2)):
+        out["turn_toward_light_deg"] = abs(a1) - abs(a2)
+        out["turn_signed_deg"] = a2 - a1
+    return out
+
+
+def light_distal_profile(light_field, mask, light_dir=(1.0, 0.0), *, nbins=12):
+    """Focused-light intensity profile along the beam axis through the slug body.
+
+    ``light_field`` (nz, ny, nx): the focused-light field (``phototaxis_optics``).
+    ``mask`` (nz, ny, nx): the slug body (occupied voxels) at the same frame.
+    Every lit body voxel is projected onto the beam axis ``light_dir`` (+x) and
+    binned from the PROXIMAL edge (near the source) to the DISTAL edge (far side);
+    the mean focused intensity per bin is the profile. The DISTAL edge is the paper's
+    predicted focus. Returns:
+      profile        length-``nbins`` mean intensity, bin 0 = proximal, -1 = distal
+      bin_centers    fractional position 0 (proximal) .. 1 (distal)
+      peak_frac      fractional axial position of the peak bin (1 = distal edge)
+      distal_half_frac   fraction of total body light in the distal half (>0.5 => distal-weighted)
+      com_frac       intensity-weighted mean fractional position (1 = distal)
+      n_lit          number of lit body voxels
+    All-nan profile when no body voxel is lit."""
+    lf = np.asarray(light_field, float)
+    m = np.asarray(mask, bool)
+    L = np.asarray(light_dir, float)[:2]
+    L = L / max(np.linalg.norm(L), 1e-12)
+    nz, ny, nx = m.shape
+    zz, yy, xx = np.nonzero(m)
+    nan = float("nan")
+    base = {"profile": [nan] * nbins, "bin_centers": [], "peak_frac": nan,
+            "distal_half_frac": nan, "com_frac": nan, "n_lit": 0}
+    if len(xx) == 0:
+        return base
+    s = (xx + 0.5) * L[0] + (yy + 0.5) * L[1]        # axial coordinate of each body voxel
+    inten = lf[zz, yy, xx]
+    lit = inten > 0
+    base["n_lit"] = int(lit.sum())
+    if not lit.any():
+        return base
+    s0, s1 = s.min(), s.max()
+    span = max(s1 - s0, 1e-9)
+    frac = (s - s0) / span                           # 0 proximal .. 1 distal
+    edges = np.linspace(0, 1, nbins + 1)
+    idx = np.clip(np.digitize(frac, edges) - 1, 0, nbins - 1)
+    prof = np.full(nbins, nan)
+    for b in range(nbins):
+        sel = idx == b
+        if sel.any():
+            prof[b] = float(inten[sel].mean())
+    centers = 0.5 * (edges[:-1] + edges[1:])
+    peak_frac = float(centers[int(np.nanargmax(prof))]) if np.isfinite(prof).any() else nan
+    wsum = inten.sum()
+    com_frac = float((inten * frac).sum() / wsum) if wsum > 0 else nan
+    distal_half = float(inten[frac >= 0.5].sum() / wsum) if wsum > 0 else nan
+    return {"profile": [float(x) for x in prof], "bin_centers": [float(x) for x in centers],
+            "peak_frac": peak_frac, "distal_half_frac": distal_half,
+            "com_frac": com_frac, "n_lit": int(lit.sum())}
+
+
 def group_vs_single_speed(*args, **kwargs):
     """DEFERRED: Fig-4 harness -- group vs single-cell migration speed under
     imposed plane cAMP waves swept over J_cellmedium."""

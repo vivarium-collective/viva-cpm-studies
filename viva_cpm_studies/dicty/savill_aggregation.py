@@ -181,6 +181,28 @@ class _Chemotaxis:
 
     t = 0
     follow_after = None   # MCS from which the pacemaker tracks the autocycling cells
+    light = None          # phototaxis optics config (None = OFF; study #1 unchanged)
+
+    def enable_light(self, *, coupling, direction=(1.0, 0.0, 0.0), onset=0,
+                     every=10, n_slug=None, smooth=None):
+        """Turn on the optical-lens phototaxis coupling (default OFF).
+
+        From ``onset`` MCS, every ``every`` MCS the slug body is refracted into a
+        focused-light field (``phototaxis_optics.focused_light``) and fed to the
+        excitable medium as a local excitability gain of magnitude ``coupling``
+        (added to ``a`` at lit voxels). ``direction`` is the lateral beam (+x)."""
+        self.light = dict(coupling=float(coupling), direction=tuple(direction),
+                          onset=int(onset), every=int(every),
+                          n_slug=n_slug, smooth=smooth)
+
+    def _apply_light(self):
+        from .phototaxis_optics import N_SLUG, SMOOTH, focused_light, occupied_mask
+        cfg = self.light
+        mask = occupied_mask(self.world)
+        fl = focused_light(mask, cfg["direction"],
+                           n_slug=cfg["n_slug"] or N_SLUG,
+                           smooth=cfg["smooth"] or SMOOTH)
+        self.ef.set_light_a(cfg["coupling"] * fl.ravel())
 
     def follow_autocycling(self):
         """Re-centre the pacemaker on the autocycling cells' COM (3 z-layers, r=3)."""
@@ -196,6 +218,9 @@ class _Chemotaxis:
         if (self.pace and self.follow_after is not None and self.t >= self.follow_after
                 and self.t % 20 == 0):
             self.follow_autocycling()
+        if self.light is not None and self.t >= self.light["onset"] \
+                and self.t % self.light["every"] == 0:
+            self._apply_light()
         self.ef.step()
         for wc in self.wcs:
             wc.gate()
