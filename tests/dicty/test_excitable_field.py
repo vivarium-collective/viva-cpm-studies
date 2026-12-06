@@ -142,10 +142,10 @@ def test_boundary_behavior_matches_config():
 def test_pacemaker_emits_repeated_waves():
     w, ef = make(dims=(200, 5, 1))
     for y in range(5):
-        ef.pacemaker((0, y, 0), period=700)
+        ef.pacemaker((0, y, 0), period=1200)
     fronts = 0
     prev = False
-    for i in range(1, 1500):
+    for i in range(1, 2300):
         ef.step()
         row = field(ef)[2]
         up = bool(row[40] > 0.5)
