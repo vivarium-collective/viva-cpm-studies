@@ -28,14 +28,19 @@ from .savill_culmination import (ECM, PATHFINDER, SPORE, SPORE_REFR, STALK,
                                  TYPE_NAMES as CULM_NAMES, differentiate)
 from .savill_run import CONTRACT_PERIOD, SAMPLE_EVERY
 
+# RE-SPIKE lever 3: a TALLER box (nz 28 -> 44) gives the stalk column + spore head
+# vertical headroom to form along a vertical axis. nx, ny unchanged.
+CULM_LATTICE = (48, 48, 44)
 MOUND_MCS = 6000      # aggregation -> standing mound (no gravity; vertical axis)
-CULM_MCS = 8000       # culmination phase
-# UNIFORM gentle ground-holding gravity for the culmination phase (the slug stage's
-# 2.0 was a toppling force). It is the SAME -z on every lineage, so it cannot by
-# itself make the stalk fall and the spores rise -- the stalk-down/spore-up
-# asymmetry must come from chemotaxis (spore up) + volume exclusion (stalk down),
-# not from this term. ECM gets an extra anchoring multiple (savill_culmination).
-CULM_GRAVITY = 1.0
+CULM_MCS = 7000       # culmination phase
+# RE-SPIKE lever 4: uniform culmination gravity = 0. The first run (gravity 1.0)
+# flattened the sound cone within ~500 MCS because the prespore mass SANK (mean z
+# 2.8 -> 1.0) instead of rising to the apex pacemaker. The paper's stalk-down is
+# PRESSURE-driven, not gravity-driven, so a global -z only risks re-flattening; with
+# it at 0 the apex chemotaxis can lift the spore mass and the stalk is expected to
+# descend by volume exclusion + the absolute ECM base anchor. This is a structural
+# choice (not loop-tuning): the success test is spore mean-z RISING after onset.
+CULM_GRAVITY = 0.0
 MOVIE_EVERY = SAMPLE_EVERY * 5
 
 
@@ -56,8 +61,9 @@ def run_culmination(*, seed=1, no_wave=False, mound_mcs=MOUND_MCS, culm_mcs=CULM
     lineage id lists, and the flow + geometry metrics. ``movie_frames`` (a list) is
     appended x-z vertical-slice frames when given (baseline only, by the caller)."""
     # stage 1: mound. Fixed centre pacemaker (follow_after=None), waves on, no gravity.
-    w, ef, chem, ids = build_aggregation_scene(seed=seed, period=CONTRACT_PERIOD,
-                                               gated=True, pace=True, follow_after=None)
+    w, ef, chem, ids = build_aggregation_scene(seed=seed, lattice=CULM_LATTICE,
+                                               period=CONTRACT_PERIOD, gated=True,
+                                               pace=True, follow_after=None)
     cx, cy = chem.centre
     for _ in range(mound_mcs):
         chem.step()
@@ -81,15 +87,20 @@ def run_culmination(*, seed=1, no_wave=False, mound_mcs=MOUND_MCS, culm_mcs=CULM
     spore_ids = list(drv.spore_ids)       # prespore-derived
     flow = M.culmination_flow(coms, steps, stalk_ids, spore_ids)
     geom = M.stalk_geometry(coms, stalk_ids, spore_ids)
+    spore_z = coms[:, spore_ids, 2].mean(axis=1)   # does the spore mass RISE?
+    stalk_z = coms[:, stalk_ids, 2].mean(axis=1)
     return {"coms": coms, "steps": steps, "stalk_ids": np.array(stalk_ids),
             "spore_ids": np.array(spore_ids), "ecm_ids": np.array(drv.ecm_ids),
+            "spore_z": spore_z, "stalk_z": stalk_z,
             "seed": seed, "no_wave": no_wave, "flow": flow, "geom": geom,
             "centre": np.array([cx, cy]), "dims": np.array(w.dims())}
 
 
 def _report_line(tag, r):
     f, g = r["flow"], r["geom"]
-    return (f"[{tag} s{r['seed']}] stalk_vz {f['stalk_vz']:+.3f} spore_vz "
+    sz, tz = r["spore_z"], r["stalk_z"]
+    return (f"[{tag} s{r['seed']}] spore_z {sz[0]:.1f}->{sz[-1]:.1f} (max {sz.max():.1f}) "
+            f"stalk_z {tz[0]:.1f}->{tz[-1]:.1f} | stalk_vz {f['stalk_vz']:+.3f} spore_vz "
             f"{f['spore_vz']:+.3f} (sep {f['separation']:+.3f}) | reverse_fountain "
             f"{f['reverse_fountain']} | stalk_len {g['stalk_length']:.1f} base_z "
             f"{g['stalk_base_z']:.1f} anchored {g['anchored']} | head/stalk width "

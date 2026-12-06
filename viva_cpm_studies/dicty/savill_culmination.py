@@ -43,12 +43,14 @@ ADHESION / GRAVITY (modeling decisions; provenance theory/us, NOT paper numbers 
 the paper states the differential-adhesion PRINCIPLE, homotypic < heterotypic and
 high cell-medium J, and leaves exact J ambiguous). Lower J = stronger adhesion.
   stalk-kind cohesion (auto/stalk/pathfinder) J=2; ECM self J=1 (rigid tube),
-  ECM-stalk J=2 (sheath); spore cohesion J=3; stalk<->spore hetero J=6 (the two
-  lineages sort); ECM<->spore J=8 (spore does not wet the tube -> slender stalk).
-  Cell-medium: ECM 4 (wets substratum = anchors), pathfinder 5 (tip wets to lead),
-  stalk/auto 6, spore 9 (head balls up). Gravity -z = GRAVITY_STRENGTH on every
-  lineage (physical), ECM 2x (anchoring); the spore head rises only if chemotaxis
-  overcomes its own gravity -> an honest feasibility test, not a forced lift.
+  ECM-stalk J=2 (sheath); spore cohesion J=2 (rounded blob); stalk<->spore hetero
+  J=4 (gentle sort, no destructive de-mix); ECM<->spore J=6. Cell-medium: ECM 4
+  (wets substratum = anchors), pathfinder 5 (tip wets to lead), stalk/auto 6,
+  spore 9 (head balls up, high surface tension). Uniform gravity is set ~0 for the
+  culmination phase (so apex chemotaxis can lift the spore mass -- see
+  culmination_run.CULM_GRAVITY); only deposited ECM carries an absolute downward
+  anchor (ECM_ANCHOR). The reverse fountain must emerge from chemotactic lift +
+  volume exclusion -- an honest feasibility test, not a forced lift.
 """
 from __future__ import annotations
 
@@ -61,8 +63,16 @@ STALK, SPORE, SPORE_REFR, PATHFINDER, ECM = 6, 7, 8, 9, 10
 TYPE_NAMES = {STALK: "stalk", SPORE: "spore", SPORE_REFR: "spore (gate off)",
               PATHFINDER: "pathfinder", ECM: "ECM"}
 
-# adhesion (lower J = stronger); see module docstring for provenance
-J_STALK, J_ECM, J_SPORE, J_HETERO, J_ECM_SPORE = 2.0, 1.0, 3.0, 6.0, 8.0
+# adhesion (lower J = stronger); see module docstring for provenance.
+# RE-SPIKE levers 1+2 (hold the cone together through differentiation, resist the
+# gravity pancake): spore self-cohesion strengthened 3->2 (ties stalk cohesion) so
+# the spore mass holds as a ROUNDED blob; heterotypic softened 6->4 and ECM<->spore
+# 8->6 so the two lineages SORT gently instead of de-mixing destructively at the
+# transition. The only differences from the aggregation-stage J are these two
+# nudges (spore 3->2, hetero 6->4) -- a minimal, near-continuous adhesion change,
+# not a hard reset. High spore-medium J=9 keeps spore surface tension high
+# (gamma_spore = 9 - 0.5*2 = 8 -> balls up, does not spread).
+J_STALK, J_ECM, J_SPORE, J_HETERO, J_ECM_SPORE = 2.0, 1.0, 2.0, 4.0, 6.0
 J_MED = {STALK: 6.0, PATHFINDER: 5.0, ECM: 4.0, SPORE: 9.0, SPORE_REFR: 9.0,
          AUTO: 6.0}
 
@@ -70,7 +80,11 @@ N_PATHFINDER = 3          # inactive tip cells (lowest-z prestalk)
 ECM_Z = 3.0               # a STALK cell with COM z below this deposits ECM
 DEPOSIT_EVERY = 200       # MCS between ECM-deposition passes
 REPOS_EVERY = 100         # MCS between apex-pacemaker repositionings
-ECM_ANCHOR_MULT = 2.0     # ECM downward potential = this x gravity (anchoring)
+# ECM base anchoring: an ABSOLUTE downward pin on deposited ECM (independent of the
+# global culmination gravity, which the re-spike sets to ~0 -- lever 4). Keeps the
+# stalk base fixed to the substratum without a global gravity that re-flattens the
+# body. max(global gravity, this) is used so it never weakens an intentional gravity.
+ECM_ANCHOR = 0.75
 
 _STALK_KIND = (AUTO, STALK, PATHFINDER)   # cohere as one body column
 
@@ -138,11 +152,13 @@ def differentiate(world, ef, ids, *, gravity_strength, pace, period,
     for t in (STALK, PATHFINDER, ECM):
         world.set_chemotaxis(f, t, 0.0)
     _set_contacts(world)
-    # gravity: physical -z on every lineage; ECM anchored (2x)
+    # gravity: uniform -z on every lineage (the re-spike sets this ~0 so apex
+    # chemotaxis can LIFT the spore mass -- lever 4); deposited ECM gets an absolute
+    # downward anchor regardless, so the stalk base stays pinned to the substratum.
     g = float(gravity_strength)
     for t in (AUTO, STALK, PATHFINDER, SPORE, SPORE_REFR):
         world.set_external_potential(t, 0.0, 0.0, -g)
-    world.set_external_potential(ECM, 0.0, 0.0, -g * ECM_ANCHOR_MULT)
+    world.set_external_potential(ECM, 0.0, 0.0, -max(g, ECM_ANCHOR))
     # the prespore cells keep the wavefront chemotaxis, now on the SPORE twins
     spore_wc = WavefrontChemotaxis(world, ef, ef.params, responsive_type=SPORE,
                                    refractory_type=SPORE_REFR,
