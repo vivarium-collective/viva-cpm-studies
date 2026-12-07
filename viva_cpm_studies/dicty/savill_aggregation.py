@@ -307,7 +307,12 @@ class _Chemotaxis:
         if self.light is not None and self.t >= self.light["onset"] \
                 and self.t % self.light["every"] == 0:
             self._apply_light()
-        self.ef.step()
+        # world.step(1) below diffuses the field once; the pacemaker path keeps the
+        # field's own diffusion too (ef.step default advance=True) so the study-#1
+        # substrate is byte-identical, but the SELF-ORGANIZED oscillator must self-
+        # excite from rest and is quenched by diffusing twice per MCS -- so there the
+        # field diffuses exactly once (advance=False -> world.step owns diffusion).
+        self.ef.step(advance=not self.ef.self_organized)
         for wc in self.wcs:
             wc.gate()
         self.world.step(1)

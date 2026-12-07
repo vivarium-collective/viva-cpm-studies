@@ -149,13 +149,28 @@ class ExcitableField:
         """Periodic suprathreshold source: fires every `period` MCS."""
         self._pacemakers.append((tuple(site), int(period), radius, level))
 
-    def step(self) -> None:
+    def step(self, advance: bool = True) -> None:
+        """Advance the field one MCS (diffusion + local reaction).
+
+        ``advance`` controls the diffusion half-step. ``world.step(1)`` ALSO diffuses
+        every field once (it calls ``advance_fields`` internally), so a moving-cell
+        loop that interleaves ``ef.step()`` with ``world.step(1)`` diffuses the field
+        TWICE per MCS while reacting once. For a pacemaker that force-injects a
+        suprathreshold source each period this only rescales wave speed and is
+        harmless (and the study-#1 substrate was calibrated with it), but a SELF-
+        ORGANIZED oscillator, which must self-excite from rest, is bled below its
+        firing threshold by the doubled diffusive loss and never fires. In that
+        interleaved case call ``step(advance=False)`` so the field diffuses exactly
+        once per MCS (``world.step`` owns the diffusion, this call owns the reaction).
+        A field-only loop (frozen cells, no ``world.step``) keeps the default
+        ``advance=True`` and owns its own single diffusion."""
         for site, period, radius, level in self._pacemakers:
             if self.t % period == 0:
                 self.stimulate_site(site, radius, level)
         nx, ny, nz = self.dims
         w, idx = self.world, self.field_idx
-        w.advance_fields(1)
+        if advance:
+            w.advance_fields(1)
         c = np.asarray(w.field_conc(idx), dtype=float)
         # base reaction parameter: per-site (keyed by cell type) when self-organized,
         # else the scalar pacemaker-mode value.
