@@ -13,6 +13,10 @@ status: evaluated
 phase: Decide
 title: Marée, Panfilov & Hogeweg 1999 — slug phototaxis (the lens mechanism)
 confidence: Refuted
+parent_studies:
+  - study: savill-hogeweg-1997
+    condition: ran
+    relation: builds-on
 question: >
   Can the migrating CPM slug from study #1 reproduce positive phototaxis — steering
   toward a lateral light source because the slug body refracts light to a focus on

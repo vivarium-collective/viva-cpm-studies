@@ -21,6 +21,10 @@ claim: >
   chemotaxis, so the paper's central mechanism does not reproduce — confirmed robustly: a
   self-organized cell-autonomous relay, built as the rescue, fixes aggregation but still does not
   make the culmination waves load-bearing, so the negative is not a single-pacemaker artifact.
+parent_studies:
+  - study: savill-hogeweg-1997
+    condition: ran
+    relation: builds-on
 question: >
   Can the CPM — building on study #1's slug (periodic cAMP waves + wavefront
   chemotaxis + differential adhesion) plus cell differentiation and extracellular-

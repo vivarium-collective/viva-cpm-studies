@@ -33,6 +33,10 @@ claim: >
   (stalk_length → ~2.5, stalk_vz > 0). The sharpened gap is active wave-driven vertical lift:
   in this CPM the periodic waves do no net upward-prespore / downward-prestalk work, so the
   reverse fountain stays surface-tension-limited, as in study #3.
+parent_studies:
+  - study: maree-fruiting-body-2001
+    condition: ran
+    relation: builds-on
 question: >
   Study #3/#4 showed the culmination reverse fountain in this CPM is surface-tension
   ballooning, not wave-driven: a gravity-window crux found NO gravity where the periodic-

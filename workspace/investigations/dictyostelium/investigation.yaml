@@ -59,7 +59,21 @@ executive:
     vertical lift — not control hygiene, confinement, or scale. Signal-gated motility is banked;
     an apex-localised wave source is noted as a future lever and deliberately not built.
   verdict_status: in-progress
-  decisions_needed: []
+  decisions_needed:
+  - id: culmination-wave-driven-lift
+    where_we_took_off: >
+      Culmination's reverse fountain does not become wave-driven in this CPM. Signal-gated
+      motility (banked, reusable) fixed the inert-control defect and made the crux well-posed;
+      confinement (acellular sheath) and scale-up are both empirically ruled out. The sharpened,
+      still-open gap is active WAVE-DRIVEN VERTICAL LIFT — the periodic waves do no net
+      upward-prespore / downward-prestalk work.
+    next_lever: >
+      One concrete, grounded, UNTESTED mechanism targets that gap: an apex-localised cAMP wave
+      source (in Marée the tip is the organizer, so chemotaxis points up; our oscillator
+      nucleates off-centre, so wave-driven motion is not vertically directed). Deliberately not
+      built. Decision when resuming: pursue the apex-source lever, or close the culmination thread
+      as a robust honest negative. Study #4 (maree-culmination-2002) is the same mechanism and
+      would hit the same wall, so it is not the resume point.
 infrastructure:
   note: >
     This is an investigation branch (NOT a merge target). Reusable infrastructure
