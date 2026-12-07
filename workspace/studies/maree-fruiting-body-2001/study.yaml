@@ -18,7 +18,9 @@ claim: >
   The reverse-fountain kinematics (spore rises, stalk forms and anchors) are reproducible once
   the differentiation collapse is fixed, but the periodic cAMP waves are not load-bearing — a
   gravity-window crux shows the rise is a zero-gravity surface-tension artifact, not wave-driven
-  chemotaxis, so the paper's central mechanism does not reproduce on the single-pacemaker foundation.
+  chemotaxis, so the paper's central mechanism does not reproduce — confirmed robustly: a
+  self-organized cell-autonomous relay, built as the rescue, fixes aggregation but still does not
+  make the culmination waves load-bearing, so the negative is not a single-pacemaker artifact.
 question: >
   Can the CPM — building on study #1's slug (periodic cAMP waves + wavefront
   chemotaxis + differential adhesion) plus cell differentiation and extracellular-
@@ -189,6 +191,22 @@ findings:
       change the lift/gravity balance. Both are substantial rebuilds, deferred. A stronger
       chemotaxis coupling widens the waves-advantage but, as a held-constant knob, tuning it to
       cross threshold would be result-forcing and was not done.
+  - id: F-04
+    kind: computational
+    status: refutes
+    statement: >
+      The obvious rescue — a self-organized, cell-autonomous cAMP relay replacing the single
+      fixed-period pacemaker (the limiter F-03 named) — was BUILT (foundation commits 60bb62d /
+      4bc0ecb / 20b10cb) and the culmination crux RE-RUN on it (commit 2f2e2d2). The self-organized
+      medium does now drive aggregation to a dense mound — so the single pacemaker genuinely WAS
+      the limiter for aggregation — but it does NOT rescue culmination. The gravity-window crux is
+      negative again: no g* where the waves arm reverse-fountains (both seeds) while a no-oscillation
+      control fails; at g=0 both arms balloon up by surface tension (the no-wave control lifts MORE:
+      spore +8.5/+9.5 vs waves +5.2/+6.4) and at g>=0.05 both arms track and collapse together.
+      With a genuinely firing medium (field ~0.92-0.95) and a proper no-oscillation control, this
+      confirms more robustly than the pacemaker crux (8ffbc58) that the periodic cAMP waves are not
+      the mechanism driving the reverse fountain in this CPM — the kinematics are surface-tension-
+      driven, and the result is NOT a single-pacemaker artifact.
 conclusion: >
   Concluded at the SPIKE stage as an honest, quantitatively characterized NEGATIVE (never
   locked, per I0 — a contract is not frozen against a phenomenon the simulator cannot express).
@@ -198,9 +216,14 @@ conclusion: >
   load-bearing (F-02 — the g=0 rise is a surface-tension artifact of removing gravity, and no
   gravity regime makes culmination depend on the waves). This refutes, for this foundation, the
   paper's central sufficiency claim that periodic-wave-induced pressure waves drive culmination;
-  it is not a claim about the biology. A faithful reproduction most plausibly needs a self-
-  organized, cell-autonomous cAMP relay rather than the single fixed-period pacemaker (F-03) —
-  the same architectural limit study #2 reached from the phototaxis side. Banked; the investigation
-  proceeds to study #4 (culmination, Marée & Hogeweg 2002), where the self-organized-waves
-  rebuild is the live decision. Source: Marée & Hogeweg 2001/2002 (PubMed; DOIs in
-  workspace/references/maree_culmination_figure_targets.md).
+  it is not a claim about the biology. The most plausible rescue — a self-organized,
+  cell-autonomous cAMP relay rather than the single fixed-period pacemaker (F-03), the same
+  architectural limit study #2 reached from the phototaxis side — was then BUILT and the crux
+  RE-RUN on it (F-04): the self-organized medium does rescue AGGREGATION (dense mound), confirming
+  the pacemaker was the aggregation limiter, but it does NOT rescue culmination — the gravity-window
+  crux is negative again with a genuinely firing medium and a proper no-oscillation control. So the
+  negative is robust and is NOT a single-pacemaker artifact: in this CPM the reverse-fountain
+  kinematics are surface-tension-driven, not periodic-wave-driven. Study #4 (culmination, Marée &
+  Hogeweg 2002) is the same mechanism and would hit the same wall on this foundation — it adds no
+  new information without a different pressure/counter-flow mechanism. Banked. Source: Marée &
+  Hogeweg 2001/2002 (PubMed; DOIs in workspace/references/maree_culmination_figure_targets.md).

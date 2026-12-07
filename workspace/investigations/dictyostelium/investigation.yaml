@@ -37,9 +37,16 @@ executive:
     a bounded gravity-window crux shows the periodic cAMP waves are NOT load-bearing — both
     waves and no-wave arms culminate only at zero gravity (a surface-tension artifact) and
     collapse together once gravity bites, so the paper's central sufficiency claim does not
-    reproduce. Convergent foundation finding across #2 and #3: the single fixed-period pacemaker
-    is the recurring limiter; a self-organized, cell-autonomous cAMP relay is the live rebuild
-    decision for study #4.
+    reproduce. The self-organized-waves rescue was then BUILT (a cell-autonomous cAMP relay
+    replacing the single pacemaker; foundation commits 60bb62d/4bc0ecb/20b10cb, with a real
+    double-diffusion bug fixed along the way) and the culmination crux re-run on it: the
+    self-organized medium rescues AGGREGATION (so the single pacemaker was the aggregation limiter)
+    but does NOT rescue culmination — the gravity-window crux is negative again with a genuinely
+    firing medium + a proper no-oscillation control. Refined convergent finding: the single
+    pacemaker limited aggregation fidelity, but culmination's wave-driven pressure-lift is absent in
+    this CPM for a deeper reason — the reverse-fountain kinematics are surface-tension-driven, not
+    signalling-driven. Study #4 is the same mechanism and would hit the same wall; the working
+    self-organized medium is a reusable foundation improvement regardless.
   verdict_status: in-progress
   decisions_needed: []
 infrastructure:
@@ -68,7 +75,7 @@ at_a_glance:
 - study: maree-phototaxis-1999
   role: 'Stage 2 — slug phototaxis (lens mechanism); CONCLUDED — honest negative (optical lens reproduces; frequency-steering not expressible with the Pushchino kinetics, Stage-0-quantified ≤5% headroom)'
 - study: maree-fruiting-body-2001
-  role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — honest negative (kinematics reproduce once the differentiation collapse is fixed, but a gravity-window crux shows the periodic waves are NOT load-bearing — the rise is a zero-gravity surface-tension artifact)'
+  role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — robust honest negative (kinematics reproduce, but periodic waves NOT load-bearing; the rescue — a self-organized cell-autonomous relay — was built and fixes aggregation but still does NOT rescue culmination, so the negative is not a single-pacemaker artifact)'
 - study: maree-culmination-2002
   role: 'Stage 4 — culmination; planned'
 - study: full-cycle-integration
