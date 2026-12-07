@@ -179,7 +179,8 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             period=PERIOD, gated=True, pace=True,
                             j_km=None, j_pm=None, follow_after=None,
                             self_organized=False, a_medium=None,
-                            nucleus_size=NUCLEUS_SIZE, eps_scale=EPS_SCALE):
+                            nucleus_size=NUCLEUS_SIZE, eps_scale=EPS_SCALE,
+                            signal_gated=False):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type).
 
     ``self_organized=True`` drives the cAMP medium from the cells (per-site `a` by
@@ -188,7 +189,13 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
     AUTO slab (a sustaining oscillator nucleus; the small scattered AUTO cells are
     skipped), and the field's recovery rate eps is scaled by ``eps_scale`` to bring
     the emergent period into a usable range. Default False keeps the fixed-period
-    pacemaker (study #1 behaviour) with the eps/nucleus knobs inert."""
+    pacemaker (study #1 behaviour) with the eps/nucleus knobs inert.
+
+    ``signal_gated=True`` (opt-in; default OFF) makes per-cell MOTILITY depend on the
+    local cAMP wave via the ``_Chemotaxis`` step listener (see ``_Chemotaxis`` and the
+    signal-gated-motility design). It is a strict NO-OP when False, so the default /
+    pacemaker / study-#1 path stays byte-identical. The gating mechanism itself is
+    added in a later task; here the flag only threads through to the seam."""
     nx, ny, nz = lattice
     params = params or CampParams.from_bands_yaml()
     # eps-scaled copy for the self-organized field only (a_osc/a_relay/gates kept)
@@ -256,6 +263,7 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                            (PRESPORE, PRESPORE, PRESPORE_REFR))]
     chem = _Chemotaxis(w, ef, wcs, ids, (cx, cy))
     chem.pace, chem.period, chem.follow_after = pace, period, follow_after
+    chem.signal_gated = signal_gated
     return w, ef, chem, ids
 
 
@@ -268,6 +276,7 @@ class _Chemotaxis:
     t = 0
     follow_after = None   # MCS from which the pacemaker tracks the autocycling cells
     light = None          # phototaxis optics config (None = OFF; study #1 unchanged)
+    signal_gated = False  # signal-gated MOTILITY (opt-in; OFF = study #1 byte-identical)
 
     def enable_light(self, *, coupling, direction=(1.0, 0.0, 0.0), onset=0,
                      every=10, n_slug=None, smooth=None):
@@ -315,8 +324,27 @@ class _Chemotaxis:
         self.ef.step(advance=not self.ef.self_organized)
         for wc in self.wcs:
             wc.gate()
+        if self.signal_gated:
+            self._gate_motility()
         self.world.step(1)
         self.t += 1
+
+    def _gate_motility(self):
+        """SEAM for signal-gated motility (M1). Called once per MCS, after the
+        wavefront-chemotaxis gate sets each cell's responsive/refractory type and
+        BEFORE ``world.step`` proposes this MCS's copy attempts, so suppression of a
+        quiescent cell's effective motility takes effect that step.
+
+        Only reached when ``signal_gated`` is True, so the default path is untouched.
+        The engine (viva-cpm ``World``) exposes NO per-cell/per-type temperature or
+        copy-acceptance hook (surveyed: temperature is a constructor-only global), so
+        the chosen seam is this Python-side listener, which will suppress quiescent
+        cells' motility via the available per-type/per-cell levers (type-switch to a
+        stiff/near-frozen type, connectivity/membrane anchoring, target-volume pin),
+        keyed ONLY on the local cAMP state (reusing ``WavefrontChemotaxis`` gate
+        logic). The suppression mechanism is implemented in the next task; for now the
+        seam is wired but inert (no-op), so ON currently behaves like OFF."""
+        return  # Task 2 fills this in
 
 
 def aggregation_metrics(world, ids, centre, r_core=8.0):
