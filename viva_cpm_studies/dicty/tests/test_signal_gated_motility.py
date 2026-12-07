@@ -15,6 +15,19 @@ Tests:
 - ``test_waves_drive_surges`` -- gating ON, oscillator ON: motility surges, wave-locked.
 - ``test_gating_on_changes_dynamics`` -- ON diverges from OFF (gating actually bites;
   replaces Task 1's now-obsolete inert-flag pin).
+- ``test_gating_on_still_aggregates`` -- prerequisite gate (Task 3): with gating ON
+  (waves ON) a dense 3D mound must still form, within a stated tolerance of the
+  ungated mound, so a wave-driven-culmination study built on this is not vacuous.
+
+quiescent_j calibration (Task 3). quiescent_j is kept at the module default 40.
+A downward sweep (seed 1: J in {5,10,20,30,35,40}; gated mound vs no-wave static
+churn, rebuilding the world per J because contacts lock at finalize) showed J<40
+does NOT improve the gated mound -- core n_core stays 5-7 at N=3000 for J in 20..40 --
+while lowering J erodes ``test_no_wave_is_static``'s margin: the no-wave mean-window
+churn rises 233 (J=40) -> 326 (J=30) / 336 (J=35) toward the <350 bound, and J<=20
+fails it outright (mean 360+ at J=20; 1091 at J=10; 2350 at J=5). The gated mound is
+wave-count / time-limited, not suppression-limited, so J=40 is the LEAST suppression
+that still forms a mound AND keeps the no-wave arm static.
 """
 from __future__ import annotations
 
@@ -24,6 +37,7 @@ from functools import lru_cache
 import numpy as np
 
 from viva_cpm_studies.dicty.savill_aggregation import (AUTO, PRESPORE, PRESTALK,
+                                                       aggregation_metrics,
                                                        build_aggregation_scene)
 
 # ---- Task 1 byte-identity baseline (commit 05bbba3) ----------------------------
@@ -119,3 +133,52 @@ def test_gating_on_changes_dynamics():
     """Gating ON diverges from OFF (the mechanism bites). Replaces Task 1's inert-flag
     pin, which asserted ON==OFF before the mechanism existed."""
     assert _hashes(signal_gated=True) != _hashes(signal_gated=False)
+
+
+# ---- Task 3 gating-ON aggregation sanity (prerequisite gate) -------------------
+AGG_STEPS = 6000
+# Initial scene (both arms identical: a sparse ground monolayer) and the recorded
+# ungated (signal_gated=False) self-organized mound, seed 1, measured at AGG_STEPS.
+# The byte-identity test above pins the default path, so the ungated baseline is
+# stable; recording it here lets this gate build only the gated arm (one ~2-min run).
+INIT_CORE_DENSITY = 0.0742
+UNGATED_MOUND = {"mean_dist": 8.31, "core_density": 0.2823, "core_zextent": 9,
+                 "n_core": 30}
+# Tolerance: gating suppresses between-wave motility, so the gated mound forms more
+# slowly and a little looser -- but it must still be a DENSE 3D mound. At seed 1 /
+# AGG_STEPS the gated arm reaches core_density 0.132 (1.78x the initial monolayer),
+# n_core 12, zext 7, mean_dist 12.7 (streamed inward from 18.5). Require >= 40% of
+# the ungated core density and >= 1/3 of its core cell count, with absolute 3D-mound
+# floors (multilayer core, clearly denser than the starting monolayer).
+AGG_CORE_DENSITY_FRAC = 0.40
+AGG_N_CORE_FRAC = 1.0 / 3.0
+
+
+def test_gating_on_still_aggregates():
+    """Gating ON (waves ON) must still build a dense 3D mound -- the prerequisite for
+    a wave-driven-culmination study. Compactness (core_density), piling (core_zextent),
+    recruitment (n_core) and inward streaming (mean_dist) all cross real-mound floors
+    and land within tolerance of the recorded ungated mound. Quiescent_j = module
+    default (40); see the module docstring for the downward calibration sweep."""
+    from viva_cpm_studies.dicty.savill_aggregation import (QUIESCENT_J,
+                                                           build_aggregation_scene)
+    assert QUIESCENT_J == 40.0, f"calibration assumes quiescent_j=40; got {QUIESCENT_J}"
+    w, ef, chem, ids = build_aggregation_scene(
+        seed=SEED, self_organized=True, gated=True, signal_gated=True)
+    for _ in range(AGG_STEPS):
+        chem.step()
+    m = aggregation_metrics(w, ids, chem.centre)
+    # absolute 3D-mound floors: denser than the seeded monolayer, multilayer, recruited
+    assert m["core_density"] > 1.5 * INIT_CORE_DENSITY, (
+        f"gated core not denser than the initial monolayer: {m['core_density']:.3f}")
+    assert m["core_zextent"] >= 6, f"gated mound not multilayer: zext {m['core_zextent']}"
+    assert m["n_core"] >= 10, f"gated mound recruited too few cells: n_core {m['n_core']}"
+    assert m["mean_dist"] < 15.0, (
+        f"gated cells did not stream inward (18.5 init): mean_dist {m['mean_dist']:.2f}")
+    # within tolerance of the ungated mound
+    assert m["core_density"] >= AGG_CORE_DENSITY_FRAC * UNGATED_MOUND["core_density"], (
+        f"gated core density {m['core_density']:.3f} below "
+        f"{AGG_CORE_DENSITY_FRAC:.0%} of ungated {UNGATED_MOUND['core_density']}")
+    assert m["n_core"] >= AGG_N_CORE_FRAC * UNGATED_MOUND["n_core"], (
+        f"gated n_core {m['n_core']} below {AGG_N_CORE_FRAC:.0%} of ungated "
+        f"{UNGATED_MOUND['n_core']}")
