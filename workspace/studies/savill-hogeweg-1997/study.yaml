@@ -184,6 +184,12 @@ behavior_tests:
     result: PASS
     paper_reference: "mechanism control (study-defined, grounds the wavefront-gate claim)"
     note: "Baseline +0.362 vs ungated +0.016 (seed 1, first 6000 MCS of the slug-build re-run)."
+visualizations:
+- name: cAMP waves + gate are load-bearing (control comparison)
+  rendered: viz/load-bearing-control.html
+- name: Spatial CPM — aggregation → mound → slug (animated)
+  rendered: viz/aggregation-to-slug-animated.html
+embed_visualizations:
 conditions:
   baseline:
     name: baseline

@@ -128,6 +128,12 @@ behavior_tests:
     status: refuted
     paper_reference: "Marée 1999 (signalling coupling)"
     note: "SPIKE + Stage-0 probe: focused light produces NO distal cAMP speed-up (firing-rate ratio 1.00, phase lag ~0). Root cause is kinetic — the Pushchino medium gives <=5% frequency headroom at max excitability (non-monotonic), so the lit side cannot outrun the ambient wave. See F-02."
+visualizations:
+- name: Frequency-steering is not expressible (≤5% headroom crux)
+  rendered: viz/frequency-headroom.html
+- name: Spatial CPM — slug under lateral light (animated)
+  rendered: viz/slug-under-light-animated.html
+embed_visualizations:
 conditions:
   baseline:
     name: lit

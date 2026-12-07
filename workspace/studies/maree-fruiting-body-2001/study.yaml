@@ -139,6 +139,12 @@ behavior_tests:
     result: NOT_EXPRESSIBLE
     paper_reference: "Marée & Hogeweg 2002 (counter-flow signature)"
     note: "RE-SPIKE/CRUX: a counter-flow sign (stalk down while spore up) appears only in 1/2 seeds at g=0, and the crux shows that whole regime is not wave-driven. With no isolated wave-driven chemotaxis there is no pressure-wave counter-flow to demonstrate; moot, like the phototaxis lens-control in study #2."
+visualizations:
+- name: Periodic waves are not load-bearing (gravity-window crux)
+  rendered: viz/gravity-window-crux.html
+- name: Spatial CPM — culmination attempt / failed fountain (animated)
+  rendered: viz/culmination-attempt-animated.html
+embed_visualizations:
 conditions:
   baseline:
     name: culmination

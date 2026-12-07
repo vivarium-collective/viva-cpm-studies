@@ -174,6 +174,12 @@ behavior_tests:
     status: demonstrated
     result: DEMONSTRATED
     note: "45 == 45 (vs the 8891fb0 depletion, where the sheath carved climbers into wall). Guards the crux against the earlier confound."
+visualizations:
+- name: Signal-gated motility fixes the no-wave control (M1 win)
+  rendered: viz/m1-gated-motility.html
+- name: Spatial CPM — gated culmination with the acellular sheath (animated)
+  rendered: viz/gated-culmination-sheath-animated.html
+embed_visualizations:
 conditions:
   baseline:
     name: culmination-signal-gated
