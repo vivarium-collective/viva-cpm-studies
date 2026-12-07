@@ -1,0 +1,110 @@
+schema_version: 2
+name: dictyostelium
+title: Dictyostelium — the CPM life cycle, reproduced and integrated
+created: '2026-12-06'
+status: running
+question: >
+  Can one integrated Cellular Potts framework reproduce the classic CPM models of
+  the Dictyostelium discoideum life cycle — aggregation into a mound and slug
+  (Savill & Hogeweg 1997), slug phototaxis (Marée, Panfilov & Hogeweg 1999),
+  fruiting-body formation (Marée & Hogeweg 2001) and culmination (Marée & Hogeweg
+  2002) — each as a figure-match reproduction, and then be integrated so the full
+  developmental cycle emerges from the same cell behaviors and interactions?
+hypothesis: >
+  A single CPM substrate — differential adhesion, an excitable cAMP medium whose
+  waves emanate from autocycling cells, and wavefront-gated chemotaxis — is
+  sufficient to produce each life-cycle stage, and composing these mechanisms in
+  one simulation yields the aggregation → mound → slug → culmination → fruiting-body
+  sequence without stage-specific machinery.
+executive:
+  what_is_this: >
+    A reproduction-then-integration program: four single-stage figure-match studies
+    of the canonical Hogeweg-school CPM Dictyostelium papers, built on a shared
+    excitable-cAMP + wavefront-chemotaxis foundation on the viva-cpm engine, then a
+    capstone that integrates them into one developmental cycle (bounded qualitative
+    emergence).
+  verdict: >
+    in progress — foundation shipped; study #1 (aggregation→mound→slug) CONCLUDED as a
+    partial reproduction (morphogenetic sequence + cAMP-wave/gate mechanism + forward
+    slug crawl reproduce and are controlled; prestalk-anterior sorting is a characterized
+    honest negative — a no-differential-adhesion control reproduces it, so it is cohesion
+    pole-clumping not adhesion sorting). Study #2 (phototaxis) CONCLUDED — honest negative:
+    the optical lens reproduces faithfully, but frequency-based steering is not expressible
+    with the Hogeweg-school Pushchino kinetics (Stage-0 crux probe: <=5% frequency headroom),
+    so a faithful reproduction needs a different excitable model. Study #3 (fruiting body /
+    culmination) CONCLUDED — honest negative: the reverse-fountain kinematics ARE expressible
+    once the differentiation-stage collapse is fixed (spore rises, stalk forms and anchors), but
+    a bounded gravity-window crux shows the periodic cAMP waves are NOT load-bearing — both
+    waves and no-wave arms culminate only at zero gravity (a surface-tension artifact) and
+    collapse together once gravity bites, so the paper's central sufficiency claim does not
+    reproduce. The self-organized-waves rescue was then BUILT (a cell-autonomous cAMP relay
+    replacing the single pacemaker; foundation commits 60bb62d/4bc0ecb/20b10cb, with a real
+    double-diffusion bug fixed along the way) and the culmination crux re-run on it: the
+    self-organized medium rescues AGGREGATION (so the single pacemaker was the aggregation limiter)
+    but does NOT rescue culmination — the gravity-window crux is negative again with a genuinely
+    firing medium + a proper no-oscillation control. Refined convergent finding: the single
+    pacemaker limited aggregation fidelity, but culmination's wave-driven pressure-lift is absent in
+    this CPM for a deeper reason — the reverse-fountain kinematics are surface-tension-driven, not
+    signalling-driven. Study #4 is the same mechanism and would hit the same wall; the working
+    self-organized medium is a reusable foundation improvement regardless. A follow-up study
+    (culmination-signal-gated) then advanced study #3 rather than repeating it: signal-gated
+    motility — a cell is actively motile only on the local cAMP wavefront — fixed the earlier
+    crux's confounded control, making the no-oscillation arm genuinely static (a reusable
+    foundation win), so the crux became well-posed. On that better foundation the two candidate
+    rescues for wave-driven culmination were empirically ruled out: an acellular confining sheath
+    (dedicated reserved ECM cells, climbers preserved, field sustained) does not confine because
+    the cloud collapses vertically rather than ballooning laterally, and a 1.5× scale-up makes
+    aggregation worse (straggler fraction 24% → 49%) while gravity still crushes the column.
+    The pre-registered crux is refuted again, but the gap is now sharpened to active wave-driven
+    vertical lift — not control hygiene, confinement, or scale. Signal-gated motility is banked;
+    an apex-localised wave source is noted as a future lever and deliberately not built.
+  verdict_status: in-progress
+  decisions_needed:
+  - id: culmination-wave-driven-lift
+    where_we_took_off: >
+      Culmination's reverse fountain does not become wave-driven in this CPM. Signal-gated
+      motility (banked, reusable) fixed the inert-control defect and made the crux well-posed;
+      confinement (acellular sheath) and scale-up are both empirically ruled out. The sharpened,
+      still-open gap is active WAVE-DRIVEN VERTICAL LIFT — the periodic waves do no net
+      upward-prespore / downward-prestalk work.
+    next_lever: >
+      One concrete, grounded, UNTESTED mechanism targets that gap: an apex-localised cAMP wave
+      source (in Marée the tip is the organizer, so chemotaxis points up; our oscillator
+      nucleates off-centre, so wave-driven motion is not vertically directed). Deliberately not
+      built. Decision when resuming: pursue the apex-source lever, or close the culmination thread
+      as a robust honest negative. Study #4 (maree-culmination-2002) is the same mechanism and
+      would hit the same wall, so it is not the resume point.
+infrastructure:
+  note: >
+    This is an investigation branch (NOT a merge target). Reusable infrastructure
+    ships via separate feature PRs against the respective repos; this branch carries
+    the study content (YAMLs, references, reports).
+  companion_feature_prs:
+  - repo: vivarium-collective/viva-cpm-studies
+    pr: 1
+    title: Dictyostelium foundations (excitable cAMP + wavefront chemotaxis + kinematics)
+    state: draft-investigation-branch
+  - repo: vivarium-collective/viva-cpm
+    pr: 105
+    title: 'viva_cpm.viz — reusable CPM spatial-movie flipbook (+ scalar field overlay)'
+    state: open
+studies:
+- savill-hogeweg-1997
+- maree-phototaxis-1999
+- maree-fruiting-body-2001
+- culmination-signal-gated
+- maree-culmination-2002
+- full-cycle-integration
+at_a_glance:
+- study: savill-hogeweg-1997
+  role: 'Stage 1 — aggregation → mound → slug (3D); CONCLUDED iter 2 — partial reproduction (morphogenesis + crawl reproduce; prestalk sorting an honest negative)'
+- study: maree-phototaxis-1999
+  role: 'Stage 2 — slug phototaxis (lens mechanism); CONCLUDED — honest negative (optical lens reproduces; frequency-steering not expressible with the Pushchino kinetics, Stage-0-quantified ≤5% headroom)'
+- study: maree-fruiting-body-2001
+  role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — robust honest negative (kinematics reproduce, but periodic waves NOT load-bearing; the rescue — a self-organized cell-autonomous relay — was built and fixes aggregation but still does NOT rescue culmination, so the negative is not a single-pacemaker artifact)'
+- study: culmination-signal-gated
+  role: 'Stage 3 follow-up — CONCLUDED, robust honest negative that ADVANCES study #3: signal-gated motility (M1) fixed the inert-control defect (no-wave arm now genuinely static — a reusable foundation win), and on that better foundation an acellular confining sheath (M2) and a 1.5× scale-up are both empirically ruled out (confinement delta positive at every g; scale-up worsens aggregation 24%→49% and still collapses the column), sharpening the gap to active wave-driven vertical lift. Signal-gated motility banked; apex-source lever noted, not built.'
+- study: maree-culmination-2002
+  role: 'Stage 4 — culmination; planned'
+- study: full-cycle-integration
+  role: 'Capstone — integrated developmental cycle (bounded qualitative emergence); planned'

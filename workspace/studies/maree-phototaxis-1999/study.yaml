@@ -1,0 +1,196 @@
+schema_version: 3
+name: maree-phototaxis-1999
+investigation: dictyostelium
+simulator:
+  package: viva-cpm
+  ref: "0.1.3"
+  registry: pypi
+  notes: >
+    Builds on study #1's slug substrate (viva-cpm 0.1.3 + the excitable-cAMP /
+    wavefront-chemotaxis foundation). Adds an optical model (the slug as a
+    converging lens) coupled to the cAMP medium. Spatial movie via viva_cpm.viz.
+status: evaluated
+phase: Decide
+title: Marée, Panfilov & Hogeweg 1999 — slug phototaxis (the lens mechanism)
+confidence: Refuted
+parent_studies:
+  - study: savill-hogeweg-1997
+    condition: ran
+    relation: builds-on
+question: >
+  Can the migrating CPM slug from study #1 reproduce positive phototaxis — steering
+  toward a lateral light source because the slug body refracts light to a focus on
+  its distal (far) edge, where the concentrated signal speeds the cAMP scroll wave
+  and curves the migration track toward the light — as a figure-match to Marée,
+  Panfilov & Hogeweg (Proc. R. Soc. B 266, 1351, 1999)?
+hypothesis: >
+  Coupling a geometric-optics lens step (the slug focuses incident light on the
+  distal edge) to the existing excitable cAMP medium (focused light locally raises
+  cAMP wave speed / excitability) is sufficient to bend the slug toward the light,
+  and the focusing (lens) step is load-bearing: with uniform illumination and no
+  lens the slug does not turn.
+objective: >
+  Build the light + lens coupling on study #1's slug, run a lateral-light condition
+  against a dark control and a no-lens (uniform-illumination) control, and grade
+  turning-toward-light, the distal-edge focus, and the wave speed-up against the
+  paper's figures.
+description: >
+  Stage 2 of the Dictyostelium investigation. Reuses study #1's slug substrate and
+  mechanisms; the new physics is the optical lens (Marée 1999 Sec 2-3): the slug's
+  refractive body focuses a lateral beam onto the shaded distal edge, and that focus
+  is mapped to a local increase in cAMP excitability/production, steering the scroll
+  wave and hence the slug. Reduced scale as in study #1. Figure targets +
+  band provenance to be pinned in workspace/references/ before LOCK.
+units_and_time:
+  tick: "1 MCS ~= 0.3 s (inherited from study #1 scaling); no independent calibration"
+  quantities:
+    length: "grid points (~2 um/point, study #1 convention)"
+    light: "dimensionless incident intensity; lens focus as a geometric-optics gain on the distal edge (model units)"
+    cAMP: "dimensionless model units (Panfilov-Winfree excitable medium)"
+    heading: "degrees; slug net migration direction relative to the light axis"
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-06'
+  criteria:
+    - {test: positive_phototaxis_toward_light, prior: "with a lateral light source the slug's net heading turns toward the light, clearly more than the dark control"}
+    - {test: lens_focusing_is_load_bearing, prior: "disabling the lens (uniform illumination, no distal focus) abolishes the turning — phototaxis is lens-driven"}
+    - {test: straight_migration_in_dark, prior: "with no light the slug migrates straight (no net turn), so turning is light-driven not drift"}
+    - {test: focus_on_distal_edge, prior: "the focused light intensity is highest on the distal (far) edge of the slug, as the lens geometry predicts"}
+    - {test: wave_speedup_on_focused_side, prior: "the cAMP scroll wave is faster / more excitable on the focused distal side than the proximal side"}
+key_assumptions:
+  - "CONCLUDED at SPIKE (never locked): a Stage-0 kinetics crux probe refuted the frequency-steering mechanism (see conclusion + docs/superpowers/specs/2026-12-06-self-organized-excitable-medium-scope.md). The draft tests below were not locked; their statuses record SPIKE-stage findings, not graded runs."
+  - "The optical model is geometric-optics only (refraction to a distal focus), per the paper; no wave optics. Light -> cAMP coupling is a local excitability/production gain on the focused region."
+  - "Reuses study #1's slug substrate, adhesion matrix, gravity onset, and pacemaker-follows-cells convention unless the paper requires otherwise."
+readouts:
+  - name: Slug heading vs light
+    identifier: slug_heading_deg, turn_toward_light
+    units: degrees; signed turn
+    status: deferred
+    description: "Net migration heading relative to the light axis and the signed turn toward the source over the run."
+  - name: Distal-edge light focus
+    identifier: focus_intensity_profile
+    units: intensity vs position
+    status: deferred
+    description: "Focused-light intensity across the slug long axis (expect a distal-edge peak)."
+  - name: cAMP wave speed by side
+    identifier: wave_speed_distal, wave_speed_proximal
+    units: grid points per MCS
+    status: deferred
+    description: "Scroll-wave speed on the focused distal side vs the proximal side."
+behavior_tests:
+  - name: positive_phototaxis_toward_light
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: turn_toward_light
+    pass_if: "DRAFT: net heading turns toward the light by a clearly positive angle, >> dark control (exact band pending paper)"
+    cites: [maree1999]
+    status: not_expressible
+    result: NOT_EXPRESSIBLE
+    paper_reference: "Marée 1999 Fig (phototaxis track)"
+    note: "SPIKE (commits ca5c7a0/7c7fe07): no consistent lightward turn; lit-dark drift sub-voxel, a reversed beam is indistinguishable from forward; migration is gravity/topple-driven. Not expressible on the current foundation (see F-02)."
+  - name: lens_focusing_is_load_bearing
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: turn_toward_light
+    pass_if: "DRAFT: no-lens (uniform illumination) turning ~0, far below the lens condition"
+    cites: [maree1999]
+    status: not_evaluated
+    result: N/A
+    paper_reference: "mechanism control (study-defined, grounds the lens claim)"
+    note: "Moot — there is no steering for the lens to be load-bearing for (see positive_phototaxis). The optics themselves are faithful (see focus_on_distal_edge)."
+  - name: straight_migration_in_dark
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: turn_toward_light
+    pass_if: "DRAFT: dark-condition net turn ~0 (straight migration)"
+    cites: [maree1999]
+    result: N/A
+    status: not_evaluated
+    paper_reference: "baseline control (no light)"
+    note: "Dark migration is topple/gravity-driven in the spike, but moot without a lightward signal to contrast against."
+  - name: focus_on_distal_edge
+    classification: ordinal
+    gate_class: acceptance_criterion
+    measure: focus_intensity_profile
+    pass_if: "DRAFT: focused-light intensity peaks on the distal edge of the slug"
+    cites: [maree1999]
+    result: DEMONSTRATED
+    status: demonstrated
+    paper_reference: "Marée 1999 Sec 2-3 (optics)"
+    note: "SPIKE: the paraxial ray-trace through the slug body produces a light focus that EMERGES on the distal edge from geometry (distal-half fraction 0.87-1.00 across 3 seeds once the slug topples along the beam). The optical-lens component reproduces faithfully."
+  - name: wave_speedup_on_focused_side
+    classification: directional
+    gate_class: acceptance_criterion
+    measure: wave_speed_distal
+    pass_if: "DRAFT: cAMP wave speed higher on the focused distal side than proximal"
+    cites: [maree1999]
+    result: REFUTED
+    status: refuted
+    paper_reference: "Marée 1999 (signalling coupling)"
+    note: "SPIKE + Stage-0 probe: focused light produces NO distal cAMP speed-up (firing-rate ratio 1.00, phase lag ~0). Root cause is kinetic — the Pushchino medium gives <=5% frequency headroom at max excitability (non-monotonic), so the lit side cannot outrun the ambient wave. See F-02."
+visualizations:
+- name: Frequency-steering is not expressible (≤5% headroom crux)
+  rendered: viz/frequency-headroom.html
+- name: Spatial CPM — slug under lateral light (animated)
+  rendered: viz/slug-under-light-animated.html
+embed_visualizations:
+conditions:
+  baseline:
+    name: lit
+    composite: viva_cpm_studies.composites.savill.savill
+    params: {seed: 1}
+    note: >
+      Placeholder substrate — reuses study #1's savill slug composite (real
+      CPMProcess on the adhesion substrate) so the study loads/renders. The
+      phototaxis optics + light->cAMP coupling will run in a dedicated runner
+      (as the cAMP field does in study #1), and a maree_phototaxis composite will
+      replace this once built. The 'lit' baseline is a lateral light source.
+  model_settings:
+    - name: dark
+      description: "Control — no light source (expect straight migration)."
+    - name: no_lens
+      description: "Control — uniform illumination, lens/focusing disabled (expect no turning)."
+runs: []
+gate_status: not_run
+findings:
+  - id: F-01
+    kind: computational
+    status: confirms
+    statement: >
+      The optical-lens component reproduces faithfully: a paraxial ray-trace treating the
+      slug as a refracting body produces a light focus that EMERGES on the distal edge from
+      the slug geometry (distal-half intensity fraction 0.87-1.00 across 3 seeds once the slug
+      topples along the beam axis) — no imposed far-edge gain. (SPIKE commits ca5c7a0, 7c7fe07.)
+  - id: F-02
+    kind: computational
+    status: refutes
+    statement: >
+      Frequency-based phototactic steering is NOT expressible on the current foundation. The
+      scene drives cAMP from a fixed-period external pacemaker that entrains the slug, and a
+      Stage-0 kinetics crux probe shows the Hogeweg-school Panfilov-Pertsov (Pushchino) medium
+      has at most ~5% excitability->frequency headroom (non-monotonic; reverses past a=-0.2,
+      breaks by -0.4; the eps knob gives ~3% over a 3x change). So a light-focused patch cannot
+      outrun the ambient wave: no distal cAMP asymmetry (firing ratio 1.00) and no lightward turn
+      (sub-voxel, direction-insensitive) appear. A faithful frequency-steering reproduction would
+      need a different excitable model (e.g. Martiel-Goldbeter cAMP / tuned FitzHugh-Nagumo) —
+      large, uncertain, and a departure from Marée's model; not pursued.
+  - id: F-03
+    kind: methodological
+    status: open
+    statement: >
+      Two things bound this negative and were not resolved: (a) Marée 1999's EXACT light->signal
+      coupling was not obtained (the paper is not in PubMed), so a non-frequency coupling (light
+      biasing wave initiation/direction) remains untested; (b) the self-organized-waves
+      architecture itself is sound (a_osc self-oscillates, a_relay is excitable) and may still be
+      worth building for studies #3/#4, whose coupling is morphogenetic rather than frequency.
+conclusion: >
+  Concluded at the SPIKE stage as an honest, kinetically-quantified NEGATIVE (never locked, per
+  I0 — a contract is not frozen against a phenomenon the simulator cannot express). The
+  optical-lens mechanism reproduces faithfully (F-01), but frequency-based phototactic steering
+  is not expressible on study #1's foundation: a fixed-period pacemaker entrains the slug, and the
+  Pushchino kinetics offer <=5% frequency headroom (F-02), so light cannot speed the lit side.
+  This refutes, for this foundation, the hypothesis that the provided mechanisms suffice for
+  phototaxis; it is not a claim about the biology. A faithful reproduction would require confirming
+  Marée's actual coupling and likely a different excitable model. Banked; the investigation
+  proceeds to studies #3/#4, where the self-organized-waves question re-opens on its own terms.
+  Scope + evidence: docs/superpowers/specs/2026-12-06-self-organized-excitable-medium-scope.md.

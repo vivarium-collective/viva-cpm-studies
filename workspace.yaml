@@ -50,6 +50,18 @@ references_pdfs:
 - bib_key: sego2022influenza
   path: workspace/references/papers/sego-2022-influenza.pdf
   sha256: 846684a16af74ab39241650d5f1e20e999f9c6a2d9fdceb8f9bd9e59b2125830
+- bib_key: savill1997
+  path: workspace/references/papers/savill-hogeweg-1997.pdf
+  sha256: 95343eb329b448888bf78d4bb6bfa204ef5afdab6924a41a35b4527c598d0db2
+- bib_key: maree1999
+  path: workspace/references/papers/maree-phototaxis-1999.pdf
+  sha256: 87e10fc8f6571ede47f457cfe8c8a6e88f69a3b645c0f18eb17f740eb496b4e3
+- bib_key: maree2001
+  path: workspace/references/papers/maree-fruiting-body-2001.pdf
+  sha256: 08994766ad79b73f63eb70b3a3dbb7a5bcbdf889f1a023fb6a4efc36bbf4fc6c
+- bib_key: maree2002
+  path: workspace/references/papers/maree-culmination-2002.pdf
+  sha256: 3068ccdefebc8c2de8f6e160ac4a2e2c9916b5fd8481522f9537f976cc3fd601
 
 # Curated expert / reference-model documents (not published papers).
 expert_docs:

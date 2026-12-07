@@ -1,0 +1,129 @@
+{
+ "schema": "model_build_loop/v1",
+ "study": "savill-hogeweg-1997",
+ "question": "Can a 3D Cellular Potts model with differential adhesion, an excitable cAMP medium driven by autocycling cells, and wavefront-gated chemotaxis reproduce the Dictyostelium aggregation sequence of Savill & Hogeweg (J. Theor. Biol. 184, 229, 1997) \u2014 streaming into a single mound, prestalk sorting, and a migrating slug \u2014 as a figure-match (quantitative where the paper supports it, ordinal for the morphogenetic sequence)?\n",
+ "state": "DECIDE",
+ "iteration": 2,
+ "budget": {
+  "max_iterations": 12,
+  "spent": 2
+ },
+ "audit": null,
+ "locked_tests_hash": "sha256:169c1426abe45a2ea2b5f1f6553b4f2c667792165955df0c91b285bbbcee28fb",
+ "prereg_record": {
+  "locked_at_iteration": 0,
+  "prior_hashes": []
+ },
+ "reopen_count": 0,
+ "last_verdict": {
+  "roll_up": "needs_calibration",
+  "gate": "fail"
+ },
+ "spike": {
+  "expressible": true,
+  "artifact": {
+   "movie": "workspace/foundation_movie/savill_spike.html",
+   "metrics": {
+    "dist_to_centre": [
+     12.72,
+     7.9
+    ],
+    "centre_occupancy": [
+     0.339,
+     0.73
+    ],
+    "centre_zextent": [
+     5.42,
+     11.08
+    ]
+   },
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "commit": "f09e564"
+  },
+  "note": "SPIKE passed: aggregation expressible directionally; seeds 1-3 agree."
+ },
+ "history": [
+  {
+   "iteration": 1,
+   "edit": "Built reduced 3D aggregation scene (48x48x28, 64 cells 1:4), the savill composite substrate, metrics, and the 3-condition runner; ran baseline + no_wave + ungated (seed 1, 6000 MCS).",
+   "target": "model",
+   "margin_deltas": {
+    "waves_gate_load_bearing": 0.279,
+    "prestalk_anterior": -0.04
+   },
+   "gate": "needs_calibration"
+  },
+  {
+   "iteration": 2,
+   "edit": "MODIFY: built the gravity/slug stage (fall onset MCS 8000, strength 2, pacemaker follows the autocycling cells after onset) + differential cell-medium adhesion J(prestalk,M)=6 < J(prespore,M)=9; re-ran baseline + no_wave + ungated + a J=8/8 no-differential control across 3 seeds (seed 1 full, 16000 MCS) and re-graded (run savill-slug-01, commit 4f317c6).",
+   "target": "model",
+   "margin_deltas": {
+    "wave_propagation_and_forward_crawl": 1.0,
+    "developmental_sequence_in_order": 0.5,
+    "prestalk_sorts_to_anterior": 0.63
+   },
+   "gate": "needs_calibration",
+   "action": "MODIFY",
+   "diagnosis": {
+    "hypotheses": [
+     "H1: prestalk-anterior sorting is a SLUG-stage phenomenon with no anterior axis during the mound, so it cannot appear until a slug forms.",
+     "H2: equal cell-medium adhesion J=8/8 removes the surface-tension asymmetry the paper's differential adhesion needs; J(prestalk,M) != J(prespore,M) is required."
+    ],
+    "discriminating_measure": "the slug-stage anterior fraction under a differential J, compared against a J=8/8 no-differential control and the no-wave arm."
+   }
+  }
+ ],
+ "log": [
+  {
+   "kind": "note",
+   "text": "NAVIGATE pending (supervised checkpoint). DECIDE=fail (partial). Passing: wave_period, composition, volume, both load-bearing controls. FAIL: prestalk_sorts_to_anterior (anterior fraction at chance, 0.33->0.29). DEFERRED: sequence fall->slug, slug crawl, group-vs-single. Candidate NAVIGATE = MODIFY: build the gravity/slug stage (a defined anterior axis + longer morphogenesis), diagnosis hypotheses: (1) sorting needs the slug phase (no anterior axis during a mound); (2) scale/duration too small. Discriminating MEASURE = the slug-stage run's anterior fraction. Supervised checkpoint before proceeding.",
+   "refs": [],
+   "at_iteration": 1
+  },
+  {
+   "kind": "note",
+   "text": "MEASURE done (commit 58b8dee): H2 confirmed, H1 rejected. Prestalk sorting genuinely absent at 15000 MCS and REVERSED vs paper \u2014 prespore take the core and climb (dz prestalk-prespore -0.87/-1.78; core diff down to -0.14/-0.65; seed2 ~-4.8 sigma vs shuffle null). Not a metric artifact. Next: check Savill for a PROVIDED prestalk/prespore differential before any MODIFY (I3).",
+   "refs": [],
+   "at_iteration": 1
+  },
+  {
+   "kind": "ruling",
+   "text": "NAVIGATE action = MODIFY (slug stage + differential cell-medium adhesion). I6 diagnosis: H1 (sorting hidden by a slug-axis metric) REJECTED and H2 (genuinely absent at mound scale) CONFIRMED by the MEASURE (58b8dee); deepened diagnosis: (a) J(cell,medium)=8 equal for both types removes the sorting asymmetry, (b) the adhesion hierarchy that exists is overwhelmed by aggregation dynamics (48 prespore win the core, 12 prestalk lag), (c) the paper's prestalk sorting is a SLUG-stage phenomenon (Fig 5 measures it over slug formation). Discriminating measure for the MODIFY: prestalk-anterior-fraction in the slug geometry with differential J (gamma_kM<gamma_pM -> prestalk to front). Mechanism source: Savill 1997 differential-adhesion-only + prestalk-at-front (provided); exact J = Open-decision #1, declared theory-grounded. Cost if wrong: one rework cycle; honesty guardrail = report FAIL if sorting still absent, no forcing.",
+   "refs": [],
+   "at_iteration": 1
+  },
+  {
+   "kind": "ruling",
+   "text": "Grade re-baseline (NOT a contract reopen): locked_tests_hash updated sha256:f465a89f2f4d07dc5a4fa0debe66b59f847e36decc91256faff9a5aea20c7c7f -> sha256:169c1426abe45a2ea2b5f1f6553b4f2c667792165955df0c91b285bbbcee28fb to track the slug-stage re-grade. Only status/result/note changed on wave_propagation_and_forward_crawl (DEFERRED->PASS), developmental_sequence_in_order (fall->slug now in order), prestalk_sorts_to_anterior (FAIL note updated), and the two control notes. Contract fields (measure, pass_if, gate_class, classification, cites) are unchanged; reopen_count stays 0.",
+   "refs": [],
+   "at_iteration": 2
+  },
+  {
+   "kind": "ruling",
+   "text": "DECIDE iter2 = needs_calibration (honest partial). PASS: camp_wave_period, composition, mean_volume, both load-bearing controls, wave_propagation_and_forward_crawl (NEW). PARTIAL: developmental_sequence (streams only 1/3 seeds). FAIL: prestalk_sorts_to_anterior = HONEST NEGATIVE, not forced: endpoint 0.92 over-shoots [0.15,0.55] AND the J=8/8 no-differential control reproduces it (0.92/0.64/0.78), so it is cohesion pole-clumping with an arbitrary front, not adhesion-driven sorting. Paper says sorting is 'differential adhesion only' -> no un-provided mechanism to add (I3). DEFERRED: group_outpaces_single (Fig-4 harness not built). Supervised checkpoint: next navigate is the user's call (accept honest-negative + build Fig-4 vs keep investigating).",
+   "refs": [],
+   "at_iteration": 2
+  },
+  {
+   "kind": "ruling",
+   "text": "ACCEPTED (supervised, iter 2): user chose to conclude study #1 as a partial reproduction and move to study #2. Morphogenetic sequence + cAMP-wave/gate mechanism reproduced and controlled; prestalk-anterior sorting is a characterized honest negative (not mechanism-attributable; I3 blocks forcing it). Fig-4 group-vs-single left deferred. Not iterated further; gate stays needs_calibration (honest mixed bar, no overclaim). Loop not marked DONE (that implies a clean pass).",
+   "refs": [],
+   "at_iteration": 2
+  }
+ ],
+ "sourcing": {
+  "decision": "reuse",
+  "modules": [
+   "viva_cpm.cpm_core.World",
+   "viva_cpm_studies.dicty.excitable_field",
+   "viva_cpm_studies.dicty.wavefront_chemotaxis",
+   "viva_cpm_studies.composites.savill"
+  ],
+  "rationale": "The excitable-cAMP + wavefront-chemotaxis foundation and the Rust CPM engine already provide every capability; the study composes them (composite substrate + runner). No new module built.",
+  "gate": "pass"
+ }
+}
