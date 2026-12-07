@@ -54,13 +54,18 @@ from .savill_run import SAMPLE_EVERY
 # at culmination onset). Continues the type table past QUIESCENT (11).
 SHEATH_RESERVE = 12
 
-# Ring geometry (reduced-scale box 48x48x44; the mound is a disk r~10, h~7 growing into
-# a column). A ring of tall thin pillars just outside the mound core, open at the top.
-R_SHEATH = 11.0           # ring radius (lattice voxels) around the column axis
-N_PILLARS = 12            # pillars around the circumference (porous cage -> tube wall)
+# Ring geometry (reduced-scale box 48x48x44). The spore mound at culmination onset spans
+# a lateral radius of ~14-16 from the column axis (measured: mean ~14, p75 ~16), so the
+# wall is placed JUST OUTSIDE it (not inside, which merely shoves the core outward -- the
+# 12-pillar/r=11 Task-5 failure), and made DENSE (contiguous posts, not a sparse cage) so
+# cells cannot slip between pillars, and TALL (spans the column; top left open = apical
+# opening). Pillar anchors are generated at a fine angular pitch and de-duplicated to a
+# contiguous tube of 2x2 posts.
+R_SHEATH = 16.0           # ring radius (lattice voxels); just outside the ~14-16 mound
+N_PILLAR_ANCHORS = 96     # candidate anchors around the circle (de-duped to a dense tube)
 PILLAR_W = 2              # pillar xy footprint (voxels)
-SHEATH_Z0 = 3             # base of the wall (just above the seed monolayer)
-SHEATH_Z1 = 24            # top of the wall; nothing above = apical opening
+SHEATH_Z0 = 1             # base of the wall (near the substratum)
+SHEATH_Z1 = 34            # top of the wall; the ~10 voxels above (box nz=44) stay open
 # inert-pillar adhesion: cohesive enough to hold the pillar (self), but SLIPPERY to every
 # aggregate type (high J = weak adhesion) so it neither fuses with nor absorbs a cell.
 J_RESERVE_SELF, J_RESERVE_MED, J_RESERVE_CELL = 2.0, 6.0, 10.0
@@ -78,21 +83,27 @@ def _declare_sheath_and_culmination_contacts(world, ef):
         world.set_contact(t, SHEATH_RESERVE, J_RESERVE_CELL)
 
 
-def _reserve_ring(world, centre, *, r=R_SHEATH, n=N_PILLARS, w=PILLAR_W,
+def _reserve_ring(world, centre, *, r=R_SHEATH, anchors=N_PILLAR_ANCHORS, w=PILLAR_W,
                   z0=SHEATH_Z0, z1=SHEATH_Z1):
-    """Mint a ring of inert SHEATH_RESERVE pillars around ``centre`` (pre-finalize).
-    Returns their cell ids."""
+    """Mint a DENSE, tall ring of inert SHEATH_RESERVE pillars around ``centre``
+    (pre-finalize). Candidate anchors are placed at a fine angular pitch and de-duplicated
+    to distinct integer grid positions, so the 2x2 posts tile into a near-continuous tube
+    with no gaps for cells to slip through. Returns their cell ids."""
     cx, cy = centre
     nx, ny, nz = world.dims()
+    z1 = min(z1, nz)
     vol = float(w * w * (z1 - z0))
-    ids = []
-    for k in range(n):
-        th = 2.0 * np.pi * k / n
+    seen, ids = set(), []
+    for k in range(anchors):
+        th = 2.0 * np.pi * k / anchors
         x = int(round(cx + r * np.cos(th)))
         y = int(round(cy + r * np.sin(th)))
         x = max(0, min(nx - w, x)); y = max(0, min(ny - w, y))
+        if (x, y) in seen:                 # a post already tiles this grid anchor
+            continue
+        seen.add((x, y))
         cid = world.add_cell(SHEATH_RESERVE, vol, LAMBDA_V, S_TARGET, LAMBDA_S)
-        world.seed_block(cid, x, y, z0, x + w, y + w, min(z1, nz))
+        world.seed_block(cid, x, y, z0, x + w, y + w, z1)
         ids.append(cid)
     return ids
 

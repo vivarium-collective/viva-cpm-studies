@@ -21,7 +21,7 @@ runs a 1-step culm.
 from __future__ import annotations
 
 from viva_cpm_studies.dicty.culmination_acellular_sheath import (
-    N_PILLARS, run_acellular_sheath_culmination)
+    run_acellular_sheath_culmination)
 
 MOUND_MCS = 1500
 CULM_SHEATH = 2000     # >= one oscillator period, so a field crest is always sampled
@@ -42,9 +42,8 @@ def test_sheath_confines_without_depleting():
     # (a) a real wall: the full dedicated ring is present AND survived as a stiff ECM tube
     # (if the pre-finalize ECM contacts had been a no-op, the pillars would not cohere /
     # persist as ECM). No climber is part of it -- it is extra cells.
-    assert sh["n_sheath"] == N_PILLARS, f"expected {N_PILLARS} sheath pillars, got {sh['n_sheath']}"
-    assert sh["n_sheath"] > 0
-    assert sh["n_wall_ecm"] >= N_PILLARS - 2, (
+    assert sh["n_sheath"] >= 30, f"wall is not a dense tube: only {sh['n_sheath']} posts"
+    assert sh["n_wall_ecm"] >= 0.9 * sh["n_sheath"], (
         f"stiff ECM wall did not survive: {sh['n_wall_ecm']}/{sh['n_sheath']} still ECM")
     assert no["n_sheath"] == 0 and no["n_wall_ecm"] == 0
 
