@@ -226,7 +226,8 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             j_km=None, j_pm=None, follow_after=None,
                             self_organized=False, a_medium=None,
                             nucleus_size=NUCLEUS_SIZE, eps_scale=EPS_SCALE,
-                            signal_gated=False, quiescent_j=QUIESCENT_J):
+                            signal_gated=False, quiescent_j=QUIESCENT_J,
+                            pre_finalize_hook=None):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type).
 
     ``self_organized=True`` drives the cAMP medium from the cells (per-site `a` by
@@ -302,6 +303,15 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
         # (types 0..11 vs 11); existing 0-5 values are unchanged, so with signal_gated
         # OFF nothing here runs and the default path is byte-identical.
         install_quiescent_type(w, ef, j=quiescent_j)
+    if pre_finalize_hook is not None:
+        # Last pre-finalize window: the engine LOCKS contacts (and forbids add_cell)
+        # at finalize, so a caller that relies on later-appearing types -- the
+        # differentiated culmination types 6-10 whose adhesion is otherwise set
+        # post-finalize as a NO-OP, or a reserved acellular-sheath type that must be
+        # minted now -- declares those contacts / reserves those cells HERE. Called
+        # with (world, excitable_field, (cx, cy)). Default None keeps study #1 / the
+        # pacemaker path byte-identical (no extra cells or contacts registered).
+        pre_finalize_hook(w, ef, (cx, cy))
     w.finalize(seed)
     # External pacemaker only in fixed-clock mode. Self-organized mode drives the
     # waves from the autocycling oscillator cells, so it registers no pacemaker
