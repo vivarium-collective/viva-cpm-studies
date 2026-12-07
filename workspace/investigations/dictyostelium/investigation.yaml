@@ -67,6 +67,7 @@ studies:
 - savill-hogeweg-1997
 - maree-phototaxis-1999
 - maree-fruiting-body-2001
+- culmination-signal-gated
 - maree-culmination-2002
 - full-cycle-integration
 at_a_glance:
@@ -76,6 +77,8 @@ at_a_glance:
   role: 'Stage 2 — slug phototaxis (lens mechanism); CONCLUDED — honest negative (optical lens reproduces; frequency-steering not expressible with the Pushchino kinetics, Stage-0-quantified ≤5% headroom)'
 - study: maree-fruiting-body-2001
   role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — robust honest negative (kinematics reproduce, but periodic waves NOT load-bearing; the rescue — a self-organized cell-autonomous relay — was built and fixes aggregation but still does NOT rescue culmination, so the negative is not a single-pacemaker artifact)'
+- study: culmination-signal-gated
+  role: 'Stage 3 follow-up — re-runs the culmination crux with signal-gated motility (M1) + an acellular confining sheath (M2) both ON, to test whether the cAMP waves become load-bearing; DESIGN (pre-registered, not yet locked)'
 - study: maree-culmination-2002
   role: 'Stage 4 — culmination; planned'
 - study: full-cycle-integration

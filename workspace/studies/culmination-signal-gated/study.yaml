@@ -1,0 +1,157 @@
+schema_version: 3
+name: culmination-signal-gated
+investigation: dictyostelium
+simulator:
+  package: viva-cpm
+  ref: "0.1.3"
+  registry: pypi
+  notes: >
+    Builds on the self-organized-medium foundation (excitable cAMP from autocycling
+    cells + wavefront-gated chemotaxis + differential adhesion + differentiation + ECM,
+    the maree-fruiting-body-2001 substrate) and adds two mechanisms the earlier crux was
+    missing: (M1) signal-gated motility -- a cell is actively motile ONLY on the cAMP
+    wavefront, quiescent between waves (culmination_acellular_sheath + savill_aggregation
+    signal_gated) -- and (M2) an acellular confining sheath of dedicated reserved cells
+    that does not consume climbers. Runner: culmination_signal_gated_run.
+status: design
+phase: Design
+title: >
+  Culmination with signal-gated motility + an acellular sheath — do the cAMP waves
+  become load-bearing for the reverse fountain?
+question: >
+  Study #3/#4 showed the culmination reverse fountain in this CPM is surface-tension
+  ballooning, not wave-driven: a gravity-window crux found NO gravity where the periodic-
+  wave arm reverse-fountained while a no-oscillation control failed — both arms rose
+  together at g=0 and collapsed together at g>0. Two faithful mechanisms were absent:
+  motility ran continuously regardless of signal (real chemotactic cells are motile only
+  on the wavefront), and the mound was unconfined (real culmination happens inside a slime
+  sheath, so lift builds pressure rather than ballooning freely). With signal-gated
+  motility AND an acellular confining sheath folded in, is there a gravity g at which the
+  waves arm reverse-fountains (both seeds) while the no-oscillation control does not (both
+  seeds, near-static) — i.e. do the cAMP waves become load-bearing?
+hypothesis: >
+  If active motility is gated on the cAMP wavefront, the waves do intermittent mechanical
+  work (pulsed inward/upward pushes) instead of running continuously; and if a confining
+  sheath prevents free ballooning, that pulsed work accumulates as pressure that lifts the
+  spore mass while displacing the prestalk stalk downward. The two together could open a
+  gravity window where culmination depends on the waves (waves load-bearing), which neither
+  the single pacemaker nor the self-organized medium alone produced. Honest negative — the
+  waves still do not drive the fountain even with both mechanisms — is an equally valid and
+  expected outcome and will be reported as such.
+objective: >
+  Re-run the pre-registered gravity-window crux (waves vs no-oscillation x gravity x 2
+  seeds) with signal-gated motility and the acellular sheath both ON, on the self-organized
+  medium, and grade whether a gravity window exists where the waves arm reverse-fountains in
+  both seeds while the no-oscillation control does not.
+units_and_time:
+  tick: "1 MCS; no physical time — dimensionless model units (no independent calibration)"
+  quantities:
+    length: "grid points (dimensionless)"
+    cAMP: "dimensionless model units (Panfilov–Pushchino excitable medium)"
+    vertical_flow: "grid points per 1000 MCS, signed (+up / −down); COM-relative"
+    gravity: "dimensionless per-type downward external potential"
+mechanism_justification:
+  signal_gated_motility: >
+    FAITHFUL, not an un-provided term added to force a pass. A chemotactic Dictyostelium
+    amoeba is actively motile on the passing cAMP wavefront and quiescent between waves
+    (the wavefront-chemotaxis gate c>c_th ∧ v<r_th is already study #1's mechanism; M1 only
+    extends it from "chemotax when on the wavefront" to "be motile when on the wavefront").
+    This matches Marée's active-motility-via-signal picture. The gating rule reads ONLY the
+    local cAMP state and is byte-identical in both arms; the no-oscillation arm is static
+    solely because it never has a wavefront — never via any branch on which arm it is. Any
+    code that special-cases the control would be a FAIL.
+  acellular_sheath: >
+    FAITHFUL confinement. Culmination occurs inside a secreted slime sheath. Here it is a
+    ring of DEDICATED reserved cells (not the mound's own cells), so confinement is tested
+    WITHOUT the cell-depletion confound of the 8891fb0 spike. Confinement is a modeling
+    device for the real sheath, declared as such.
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-07'
+  criteria:
+    - test: waves_load_bearing_reverse_fountain
+      prior: >
+        At SOME gravity g, the waves arm reverse-fountains (stalk net-down AND spore net-up,
+        in BOTH seeds) AND the no-oscillation control does NOT reverse-fountain (BOTH seeds,
+        near-static). This is the load-bearing acceptance criterion.
+    - test: oscillator_sustains_under_gating_and_sheath
+      prior: "the self-organized cAMP oscillator keeps firing (field peak high) with gating ON and the sheath ON"
+    - test: climbers_not_depleted_by_sheath
+      prior: "the acellular sheath preserves the inner climbing-spore count vs the no-sheath run (no 8891fb0 depletion)"
+key_assumptions:
+  - "DESIGN stage — tests authored and pre-registered, NOT yet locked (loop at AUTHOR). Lock follows a feasibility spike per I0: do not freeze the contract until a smoke run shows the mechanism vocabulary CAN produce the phenomenon."
+  - "OPEN confinement question (carried from Task 4): at reduced scale the sheath showed no confinement delta (spore radius marginally larger with the sheath). Whether the 12-pillar wall actually holds the column — or must be densified/tightened — is resolved by the Task-5 smoke run BEFORE the full grid."
+  - "Reduced scale as in study #1/#3 (lattice 48×48×44, 64 cells). Gravity + the oscillation on/off toggle are the only varied levers; the medium is held at its committed working parameters."
+readouts:
+  - name: Vertical cell flows by lineage
+    identifier: stalk_vz, spore_vz, separation
+    units: grid points per 1000 MCS (signed)
+    status: deferred
+    description: "Net signed vertical velocity of the stalk vs spore lineages; reverse_fountain = stalk_vz < 0 < spore_vz."
+  - name: No-oscillation static check
+    identifier: no_osc_static
+    units: bool
+    status: deferred
+    description: "|stalk_dz| and |spore_dz| both below STATIC_DZ in the no-oscillation control."
+  - name: Confinement vs the wall
+    identifier: axis_radius, n_escaped
+    units: grid points; count
+    status: deferred
+    description: "Spore mass lateral spread from the ring axis and how many spore cells sit outside the wall radius; sheath vs no-sheath delta."
+behavior_tests:
+  - name: waves_load_bearing_reverse_fountain
+    classification: directional
+    gate_class: acceptance_criterion
+    preregistered: true
+    measure: gravity_window_waves_vs_no_oscillation
+    pass_if: >
+      there exists a gravity g where the waves arm has reverse_fountain=True in BOTH seeds
+      AND the no-oscillation control has reverse_fountain=False and no_osc_static=True in BOTH
+      seeds (the waves, not surface tension, drive the fountain)
+    cites: [maree2001, maree2002]
+    status: deferred
+    note: "The load-bearing crux. Honest negative (no such g) is a valid outcome and refutes wave-drivenness even with M1+M2."
+  - name: oscillator_sustains_under_gating_and_sheath
+    classification: directional
+    gate_class: guard
+    preregistered: true
+    measure: field_amp_peak
+    pass_if: "field peak > 0.5 with signal_gated ON and sheath ON (the oscillator is not quenched)"
+    cites: []
+    status: demonstrated
+    note: "Task 4: field peak 0.95 with gating ON + sheath ON. A precondition for the crux to be meaningful."
+  - name: climbers_not_depleted_by_sheath
+    classification: directional
+    gate_class: guard
+    preregistered: true
+    measure: inner_spore_sheath_vs_no_sheath
+    pass_if: "n_inner_spore(sheath) == n_inner_spore(no_sheath) (dedicated-cell sheath consumes no climbers)"
+    cites: []
+    status: demonstrated
+    note: "Task 4: 45 == 45 (vs the 8891fb0 depletion). Guards the crux against the earlier confound."
+conditions:
+  baseline:
+    name: culmination-signal-gated
+    composite: viva_cpm_studies.composites.savill.savill
+    params: {seed: 1}
+    note: >
+      Placeholder substrate so the study loads/renders; the real crux (self-organized medium
+      + gating ON + acellular sheath) runs in the dedicated runner
+      viva_cpm_studies.dicty.culmination_signal_gated_run.run_crux, as the cAMP field does in
+      study #1.
+  model_settings:
+    - name: waves
+      description: "oscillation ON — the AUTO nucleus self-excites (a_osc); periodic cAMP waves."
+    - name: no_osc
+      description: "Control — AUTO nucleus non-excitable (a_relay); no wavefront ever forms (load-bearing control)."
+runs: []
+gate_status: not_run
+provenance:
+  loop:
+    loop_state: .pbg/loop/culmination-signal-gated.json
+    runner: viva_cpm_studies.dicty.culmination_signal_gated_run
+findings: []
+conclusion: >
+  DESIGN stage — not yet run. Pre-registered crux authored (today); loop bootstrapped at
+  AUTHOR. A Task-5 smoke run checks feasibility and, critically, whether the acellular sheath
+  actually confines the column before committing a full grid (Task 6).

@@ -119,6 +119,7 @@ def run_acellular_sheath_culmination(*, seed=1, oscillate=True, gravity_strength
         seed=seed, lattice=CULM_LATTICE, self_organized=True, gated=True,
         follow_after=None, signal_gated=signal_gated, pre_finalize_hook=hook)
     f = ef.field_idx
+    axis = chem.centre            # ring / column axis (xy); the wall sits at R_SHEATH
     for _ in range(mound_mcs):
         chem.step()
     # differentiate the mound (keeps the AUTO oscillator firing); adhesion is REAL now
@@ -133,6 +134,14 @@ def run_acellular_sheath_culmination(*, seed=1, oscillate=True, gravity_strength
         cm = np.asarray(w.cell_coms())[spore_ids]
         cx, cy = cm[:, 0].mean(), cm[:, 1].mean()
         return float(np.hypot(cm[:, 0] - cx, cm[:, 1] - cy).mean())
+
+    def confinement():
+        """Axis-relative confinement vs the wall: mean lateral distance of the spore
+        cells from the ring axis, and how many sit OUTSIDE the wall radius R_SHEATH
+        (escaped). A confining wall lowers both relative to the no-sheath run."""
+        cm = np.asarray(w.cell_coms())[spore_ids]
+        d = np.hypot(cm[:, 0] - axis[0], cm[:, 1] - axis[1])
+        return float(d.mean()), int((d > R_SHEATH).sum())
 
     deposited = []
     coms_hist, steps = [], []
@@ -168,9 +177,11 @@ def run_acellular_sheath_culmination(*, seed=1, oscillate=True, gravity_strength
     # actually took effect): how many reserved pillars are still ECM at the end.
     end_types = w.cell_types()
     n_wall_ecm = sum(1 for c in reserve_ids if end_types[c] == ECM)
+    axis_radius, n_escaped = confinement()
     return {"spore_z": spore_z, "stalk_z": stalk_z, "flow": flow, "geom": geom,
             "n_sheath": len(reserve_ids), "n_wall_ecm": n_wall_ecm,
             "n_inner_spore": len(spore_ids), "spore_radius": spore_radius(),
+            "axis_radius": axis_radius, "n_escaped": n_escaped,
             "field_amp": field_amp_peak, "seed": seed, "oscillate": oscillate,
             "gravity": float(gravity_strength), "sheath": sheath}
 
