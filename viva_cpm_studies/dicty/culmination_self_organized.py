@@ -39,7 +39,8 @@ import argparse
 import numpy as np
 
 from . import savill_metrics as M
-from .savill_aggregation import AUTO, PRESPORE, PRESTALK, build_aggregation_scene
+from .savill_aggregation import (AUTO, PRESPORE, PRESTALK, build_aggregation_scene,
+                                 quiesce_off_wavefront)
 from .savill_culmination import (DEPOSIT_EVERY, ECM, ECM_ANCHOR, ECM_Z,
                                  N_PATHFINDER, PATHFINDER, SPORE, SPORE_REFR,
                                  STALK, _set_contacts)
@@ -91,17 +92,24 @@ def differentiate_so(world, ef, ids, *, oscillate, gravity_strength):
 
 
 def run_culmination_so(*, seed=1, oscillate=True, gravity_strength=0.0,
-                       mound_mcs=SWEEP_MOUND, culm_mcs=SWEEP_CULM, movie_frames=None):
+                       mound_mcs=SWEEP_MOUND, culm_mcs=SWEEP_CULM, movie_frames=None,
+                       signal_gated=False):
     """Build a self-organized mound then culminate on it. Returns the flow + geometry
-    metrics and the spore/stalk mean-z trajectories over the culmination phase."""
+    metrics and the spore/stalk mean-z trajectories over the culmination phase.
+
+    ``signal_gated=True`` (opt-in) gates the climbing-prespore MOTILITY on the cAMP
+    wavefront during culmination too (off-wavefront spore -> stiff QUIESCENT), the same
+    mechanism the aggregation listener applies; default OFF = unchanged."""
     w, ef, chem, ids = build_aggregation_scene(seed=seed, lattice=CULM_LATTICE,
                                                self_organized=True, gated=True,
-                                               follow_after=None)
+                                               follow_after=None, signal_gated=signal_gated)
     cx, cy = chem.centre
     for _ in range(mound_mcs):
         chem.step()
     spore_wc, stalk_ids, spore_ids, auto_ids = differentiate_so(
         w, ef, ids, oscillate=oscillate, gravity_strength=gravity_strength)
+    # QUIESCENT contacts were registered pre-finalize by build_aggregation_scene
+    # (signal_gated=True); the engine locks contacts at finalize, so nothing to set here.
     ecm_ids = []
     coms, steps = [], []
     for k in range(culm_mcs + 1):
@@ -114,6 +122,8 @@ def run_culmination_so(*, seed=1, oscillate=True, gravity_strength=0.0,
             # 20b10cb firing fix: advance=False so world.step owns the single diffusion.
             ef.step(advance=False)
             spore_wc.gate()
+            if signal_gated:
+                quiesce_off_wavefront(w, [spore_wc])
             if k % DEPOSIT_EVERY == 0:
                 cm = np.asarray(w.cell_coms())
                 tps = w.cell_types()

@@ -79,6 +79,52 @@ J_CELL_MEDIUM = J_PRESPORE_MEDIUM                 # back-compat alias (old singl
 V_TARGET, LAMBDA_V, S_TARGET, LAMBDA_S = 48.0, 5.0, 0.0, 0.0
 PITCH, ORIGIN, BLOCK = 5, 2, (4, 4, 3)
 
+# ---- Signal-gated motility (M1; opt-in via signal_gated, OFF by default) --------
+# QUIESCENT is a shared, motility-suppressed cell type a cell is switched INTO when it
+# is off the cAMP wavefront (see quiesce_off_wavefront / _Chemotaxis._gate_motility).
+# Its very stiff contacts to medium + every other type make the boundary near-frozen
+# at T=4 (copy attempts cost >> T, so they are rejected), and connectivity-on blocks
+# fragmentation -- so an off-wavefront cell holds shape/position between waves. Unused
+# (never switched into) unless signal_gated=True, so the default path is untouched.
+QUIESCENT = 11
+QUIESCENT_J = 40.0            # stiff contact energy (Task-3 calibration knob)
+_N_TYPES_FOR_QUIESCENT = 12   # types 0..11 (aggregation 0-5, culmination 6-10, QUIESCENT 11)
+
+
+def install_quiescent_type(world, ef, *, j=QUIESCENT_J, n_types=_N_TYPES_FOR_QUIESCENT):
+    """Wire the shared QUIESCENT motility-suppressed type: chemotaxis off, very stiff
+    contacts to medium and every other type (near-frozen boundary), connectivity on.
+
+    MUST be called BEFORE ``world.finalize``: the engine locks all contact energies at
+    finalize (post-finalize ``set_contact`` is a verified no-op), and the stiff contacts
+    ARE the freeze lever. ``build_aggregation_scene(signal_gated=True)`` calls this at
+    the right point; callers that build their own world must do likewise pre-finalize."""
+    world.set_chemotaxis(ef.field_idx, QUIESCENT, 0.0)
+    for t in range(n_types):
+        world.set_contact(min(t, QUIESCENT), max(t, QUIESCENT), float(j))
+    world.set_connectivity(QUIESCENT, True)
+
+
+def quiesce_off_wavefront(world, wcs, quiescent_type=QUIESCENT):
+    """Signal-gated motility, one MCS. Each ``WavefrontChemotaxis`` has JUST set every
+    cell it tracks to ``responsive_type`` (on the wavefront, c>c_th and v<r_th) or
+    ``refractory_type`` (off it) -- a decision read ONLY from the local cAMP state.
+    Switch the off-wavefront (refractory) cells to the stiff QUIESCENT type so their
+    motility is suppressed this step; leave on-wavefront (responsive) cells at normal
+    motility + chemotaxis.
+
+    The rule is identical for every cell in both arms and branches on nothing but the
+    gate result: in the no-oscillation arm the field never crosses c_th, so every cell
+    is always off-wavefront -> always quiescent -> static tissue, by the mechanism, not
+    by any special case. Tracked cells keep EXPLICIT cell_ids, so a quiesced cell is
+    re-evaluated (and re-activated) by the next ``wc.gate()`` regardless of its type."""
+    refr = {wc.refractory_type for wc in wcs}
+    types = list(world.cell_types())
+    for wc in wcs:
+        for cid in wc._chemotactic_ids():
+            if types[cid] in refr:
+                world.set_cell_type(cid, quiescent_type)
+
 _KIND = {AUTO: "k", PRESTALK: "k", PRESTALK_REFR: "k",
          PRESPORE: "p", PRESPORE_REFR: "p"}
 
@@ -180,7 +226,7 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                             j_km=None, j_pm=None, follow_after=None,
                             self_organized=False, a_medium=None,
                             nucleus_size=NUCLEUS_SIZE, eps_scale=EPS_SCALE,
-                            signal_gated=False):
+                            signal_gated=False, quiescent_j=QUIESCENT_J):
     """Return (world, excitable_field, wavefront_chemotaxis, cell_ids_by_type).
 
     ``self_organized=True`` drives the cAMP medium from the cells (per-site `a` by
@@ -249,6 +295,13 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
     for a in range(6):
         for b in range(a, 6):
             w.set_contact(a, b, _J(a, b, j_km, j_pm))
+    if signal_gated:
+        # The engine LOCKS all contact energies at finalize (post-finalize set_contact
+        # is a no-op), so the QUIESCENT type's stiff contacts -- the motility-freeze
+        # lever -- MUST be registered here, before finalize. Only adds QUIESCENT's row
+        # (types 0..11 vs 11); existing 0-5 values are unchanged, so with signal_gated
+        # OFF nothing here runs and the default path is byte-identical.
+        install_quiescent_type(w, ef, j=quiescent_j)
     w.finalize(seed)
     # External pacemaker only in fixed-clock mode. Self-organized mode drives the
     # waves from the autocycling oscillator cells, so it registers no pacemaker
@@ -263,7 +316,7 @@ def build_aggregation_scene(*, lattice=LATTICE, seed=1, params=None,
                            (PRESPORE, PRESPORE, PRESPORE_REFR))]
     chem = _Chemotaxis(w, ef, wcs, ids, (cx, cy))
     chem.pace, chem.period, chem.follow_after = pace, period, follow_after
-    chem.signal_gated = signal_gated
+    chem.signal_gated = signal_gated   # QUIESCENT type already registered pre-finalize
     return w, ef, chem, ids
 
 
@@ -330,21 +383,18 @@ class _Chemotaxis:
         self.t += 1
 
     def _gate_motility(self):
-        """SEAM for signal-gated motility (M1). Called once per MCS, after the
-        wavefront-chemotaxis gate sets each cell's responsive/refractory type and
-        BEFORE ``world.step`` proposes this MCS's copy attempts, so suppression of a
-        quiescent cell's effective motility takes effect that step.
+        """Signal-gated motility (M1), once per MCS. Called after the wavefront gate
+        set each cell's responsive/refractory type and BEFORE ``world.step`` proposes
+        this MCS's copy attempts, so suppression takes effect this step. Switches the
+        off-wavefront (refractory) cells to the stiff QUIESCENT type; on-wavefront
+        cells keep normal motility + chemotaxis. Reads only the cAMP-derived gate
+        result (see ``quiesce_off_wavefront`` -- anti-goal guard). Only reached when
+        ``signal_gated`` is True, so the default path is untouched.
 
-        Only reached when ``signal_gated`` is True, so the default path is untouched.
-        The engine (viva-cpm ``World``) exposes NO per-cell/per-type temperature or
-        copy-acceptance hook (surveyed: temperature is a constructor-only global), so
-        the chosen seam is this Python-side listener, which will suppress quiescent
-        cells' motility via the available per-type/per-cell levers (type-switch to a
-        stiff/near-frozen type, connectivity/membrane anchoring, target-volume pin),
-        keyed ONLY on the local cAMP state (reusing ``WavefrontChemotaxis`` gate
-        logic). The suppression mechanism is implemented in the next task; for now the
-        seam is wired but inert (no-op), so ON currently behaves like OFF."""
-        return  # Task 2 fills this in
+        The engine exposes no per-cell temperature / copy-acceptance hook (temperature
+        is a constructor-only global), so this Python-side type-switch to a stiff type
+        is the motility seam; QUIESCENT_J is the Task-3 calibration knob."""
+        quiesce_off_wavefront(self.world, self.wcs)
 
 
 def aggregation_metrics(world, ids, centre, r_core=8.0):

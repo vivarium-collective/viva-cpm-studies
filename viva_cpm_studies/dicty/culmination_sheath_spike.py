@@ -41,7 +41,8 @@ import numpy as np
 
 from . import savill_metrics as M
 from .culmination_self_organized import CULM_LATTICE, SWEEP_CULM, SWEEP_MOUND
-from .savill_aggregation import AUTO, PRESPORE, PRESTALK, build_aggregation_scene
+from .savill_aggregation import (AUTO, PRESPORE, PRESTALK, build_aggregation_scene,
+                                 quiesce_off_wavefront)
 from .savill_culmination import (DEPOSIT_EVERY, ECM, ECM_ANCHOR, ECM_Z,
                                  N_PATHFINDER, PATHFINDER, SPORE, SPORE_REFR,
                                  STALK, _set_contacts)
@@ -84,13 +85,17 @@ def _install_sheath(world, *, lineage_stalk, spore_ids, auto_ids, gravity):
 
 
 def run_sheathed_culmination(*, seed=1, oscillate=True, gravity_strength=0.0,
-                             sheath=True, mound_mcs=SWEEP_MOUND, culm_mcs=SWEEP_CULM):
+                             sheath=True, mound_mcs=SWEEP_MOUND, culm_mcs=SWEEP_CULM,
+                             signal_gated=False):
     """One CONTINUOUS self-organized world: aggregate -> differentiate -> (optional)
     freeze the lateral shell into an ECM sheath -> culminate. The field is never reset,
-    so the oscillator keeps firing. Returns flow + geometry + trajectories."""
+    so the oscillator keeps firing. Returns flow + geometry + trajectories.
+
+    ``signal_gated=True`` (opt-in) gates the climbing-prespore motility on the cAMP
+    wavefront during culmination (off-wavefront spore -> stiff QUIESCENT); default OFF."""
     w, ef, chem, ids = build_aggregation_scene(seed=seed, lattice=CULM_LATTICE,
                                                self_organized=True, gated=True,
-                                               follow_after=None)
+                                               follow_after=None, signal_gated=signal_gated)
     f = ef.field_idx
     for _ in range(mound_mcs):
         chem.step()
@@ -125,6 +130,8 @@ def run_sheathed_culmination(*, seed=1, oscillate=True, gravity_strength=0.0,
                                    refractory_type=SPORE_REFR,
                                    lambda_chemo=DEFAULT_LAMBDA_CHEMO,
                                    cell_ids=prespore, gated=True)
+    # QUIESCENT contacts were registered pre-finalize by build_aggregation_scene
+    # (signal_gated=True); the engine locks contacts at finalize, so nothing to set here.
     deposited = []
     coms_hist, steps = [], []
     for k in range(culm_mcs + 1):
@@ -134,6 +141,8 @@ def run_sheathed_culmination(*, seed=1, oscillate=True, gravity_strength=0.0,
         if k < culm_mcs:
             ef.step(advance=False)          # 20b10cb firing fix; field never reset
             spore_wc.gate()
+            if signal_gated:
+                quiesce_off_wavefront(w, [spore_wc])
             if k % DEPOSIT_EVERY == 0:
                 cm = np.asarray(w.cell_coms())
                 tps = w.cell_types()
