@@ -46,7 +46,18 @@ executive:
     pacemaker limited aggregation fidelity, but culmination's wave-driven pressure-lift is absent in
     this CPM for a deeper reason — the reverse-fountain kinematics are surface-tension-driven, not
     signalling-driven. Study #4 is the same mechanism and would hit the same wall; the working
-    self-organized medium is a reusable foundation improvement regardless.
+    self-organized medium is a reusable foundation improvement regardless. A follow-up study
+    (culmination-signal-gated) then advanced study #3 rather than repeating it: signal-gated
+    motility — a cell is actively motile only on the local cAMP wavefront — fixed the earlier
+    crux's confounded control, making the no-oscillation arm genuinely static (a reusable
+    foundation win), so the crux became well-posed. On that better foundation the two candidate
+    rescues for wave-driven culmination were empirically ruled out: an acellular confining sheath
+    (dedicated reserved ECM cells, climbers preserved, field sustained) does not confine because
+    the cloud collapses vertically rather than ballooning laterally, and a 1.5× scale-up makes
+    aggregation worse (straggler fraction 24% → 49%) while gravity still crushes the column.
+    The pre-registered crux is refuted again, but the gap is now sharpened to active wave-driven
+    vertical lift — not control hygiene, confinement, or scale. Signal-gated motility is banked;
+    an apex-localised wave source is noted as a future lever and deliberately not built.
   verdict_status: in-progress
   decisions_needed: []
 infrastructure:
@@ -78,7 +89,7 @@ at_a_glance:
 - study: maree-fruiting-body-2001
   role: 'Stage 3 — culmination / fruiting body (reverse fountain); CONCLUDED — robust honest negative (kinematics reproduce, but periodic waves NOT load-bearing; the rescue — a self-organized cell-autonomous relay — was built and fixes aggregation but still does NOT rescue culmination, so the negative is not a single-pacemaker artifact)'
 - study: culmination-signal-gated
-  role: 'Stage 3 follow-up — re-runs the culmination crux with signal-gated motility (M1) + an acellular confining sheath (M2) both ON, to test whether the cAMP waves become load-bearing; DESIGN (pre-registered, not yet locked)'
+  role: 'Stage 3 follow-up — CONCLUDED, robust honest negative that ADVANCES study #3: signal-gated motility (M1) fixed the inert-control defect (no-wave arm now genuinely static — a reusable foundation win), and on that better foundation an acellular confining sheath (M2) and a 1.5× scale-up are both empirically ruled out (confinement delta positive at every g; scale-up worsens aggregation 24%→49% and still collapses the column), sharpening the gap to active wave-driven vertical lift. Signal-gated motility banked; apex-source lever noted, not built.'
 - study: maree-culmination-2002
   role: 'Stage 4 — culmination; planned'
 - study: full-cycle-integration
