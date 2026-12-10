@@ -10,7 +10,7 @@
 
 /* .viv-code-rail is included so the process-code panel can reuse the same .vp-head /
    .vp-icon chrome and read as one system with the chat panel. */
-.viv-graph-panel, .viv-ai-panel, .vp-pop, .viv-code-rail{
+.viv-ai-panel, .vp-pop, .viv-code-rail{
   --c-bg:#ffffff; --c-panel:#ffffff; --c-border:#e2e6eb; --c-text:#1f2937; --c-muted:#6b7280;
   --c-chip:#eef1f5; --c-chip-hover:#e3e8ef; --c-code:#f3f4f6; --c-input:#f8fafc;
   --c-accent:#4f46e5; --c-accent-fg:#fff;
@@ -29,7 +29,7 @@
   outline:2px solid var(--c-frame); outline-offset:-2px;
 }
 .viv-ai-panel[hidden]{ display:none; }
-:root[data-theme="dark"] .viv-ai-panel, :root[data-theme="dark"] .vp-pop, :root[data-theme="dark"] .viv-code-rail, :root[data-theme="dark"] .viv-graph-panel{
+:root[data-theme="dark"] .viv-ai-panel, :root[data-theme="dark"] .vp-pop, :root[data-theme="dark"] .viv-code-rail{
   --c-bg:var(--rail, #0f1728); --c-panel:var(--surface, #18233c); --c-border:var(--border, #26324c);
   --c-text:var(--text, #d3ddeb); --c-muted:var(--text-muted, #93a3b6); --c-chip:var(--surface-3, #1c2946);
   --c-chip-hover:var(--active, #20304f); --c-code:var(--surface-2, #12203a); --c-input:var(--field, #0d1526);
@@ -396,15 +396,9 @@ body.vp-dragging .vp-titlebar{ cursor:grabbing; }
 :root[data-theme="dark"] .vp-titlebar{ background:var(--vw-surface-2,#1e293b); border-bottom-color:var(--vw-border,#334155); }
 :root[data-theme="dark"] .vp-tb-btn:hover{ background:var(--vw-hover,#334155); color:#e5e7eb; }
 
-/* Inline investigation title bar: the same flat slim bar the docked panels use,
-   shown above the investigation header while the graph is inline. Styled identically
-   to .vp-titlebar (no box / hint) so all four panels read as one system. */
-.vp-titlebar-inline{ margin:0 0 8px; }
-.vp-titlebar-inline[hidden]{ display:none !important; }
-
 /* The title bar supersedes the old dock-menu button + floating × corner controls. */
 .vp-has-titlebar .vp-head{ display:none !important; }
-.vp-has-titlebar [data-act="dock"], .vp-has-titlebar #aig-dock-panel-btn, .vp-has-titlebar .aig-tb-group[title="Dock"]{ display:none !important; }
+.vp-has-titlebar [data-act="dock"], .vp-has-titlebar .aig-tb-group[title="Dock"]{ display:none !important; }
 
 /* ── iTerm / VS Code-style same-side splitting (lanes) ───────────────────────
    A .vp-stack holds every panel docked on one side, arranged as one or more
@@ -435,6 +429,23 @@ body.vp-dragging .vp-titlebar{ cursor:grabbing; }
 .vp-lane-sizer{ position:relative; flex:0 0 6px; align-self:stretch; background:transparent; z-index:6; }
 .vp-stack-left > .vp-lane-sizer, .vp-stack-right > .vp-lane-sizer{ cursor:col-resize; }
 .vp-stack-top > .vp-lane-sizer, .vp-stack-bottom > .vp-lane-sizer{ cursor:row-resize; }
+
+/* ── Tab groups: several panels merged into one lane slot, one visible at a time ── */
+.vp-tabgroup{ display:flex; flex-direction:column; flex:var(--vp-grow, 1) 1 0; min-width:0; min-height:0; }
+.vp-tabs{ display:flex; gap:2px; align-items:flex-end; flex:0 0 auto; height:26px; padding:0 4px; box-sizing:border-box;
+  border-bottom:1px solid var(--vw-border,#e5e7eb); background:var(--vw-surface-2,#f8fafc); overflow-x:auto; }
+.vp-tab{ background:transparent; border:0; border-bottom:2px solid transparent; margin:0; padding:4px 10px;
+  font:inherit; font-size:12px; color:#6b7280; cursor:pointer; white-space:nowrap;
+  transition:color .12s, border-color .12s; }
+.vp-tab:hover{ color:#1f2937; }
+.vp-tab.active{ color:#2563eb; border-bottom-color:#2563eb; font-weight:600; }
+:root[data-theme="dark"] .vp-tabs{ background:var(--vw-surface-2,#1e293b); border-bottom-color:var(--vw-border,#334155); }
+:root[data-theme="dark"] .vp-tab{ color:#94a3b8; }
+:root[data-theme="dark"] .vp-tab:hover{ color:#e2e8f0; }
+:root[data-theme="dark"] .vp-tab.active{ color:#60a5fa; border-bottom-color:#60a5fa; }
+.vp-tabgroup > .vp-dockable{ flex:1 1 0 !important; width:auto !important; height:auto !important; min-width:0; min-height:0; }
+.vp-tab-inactive{ display:none; }
+.vp-in-tabgroup > .vp-titlebar{ display:none; }
 
 /* ── marimo-style model picker: providers → submenu of models → info card ── */
 .vp-mm{ padding:4px; }
@@ -479,3 +490,6 @@ div.vp-pop-item{ cursor:pointer; }
 
 .vp-bulk-list{ margin:4px 0 0; padding:0 0 0 16px; max-height:96px; overflow:auto; font-size:11.5px; color:var(--c-muted); }
 .vp-bulk-list code{ font-size:11px; }
+.vp-tab{ cursor:grab; white-space:nowrap; }
+.vp-tab-close,.vp-tab-popout{ display:inline-block; margin-left:6px; padding:0 3px; border-radius:3px; opacity:.55; cursor:pointer; }
+.vp-tab-close:hover,.vp-tab-popout:hover{ opacity:1; background:rgba(100,116,139,.2); }
