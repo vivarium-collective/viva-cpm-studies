@@ -2594,8 +2594,8 @@ dependencies = [
 
 [[package]]
 name = "vivarium-workbench"
-version = "0.6.15"
-source = { git = "https://github.com/vivarium-collective/vivarium-workbench.git?branch=main#5c19af49373dc2c215860686b4f7bfe0ed0f812f" }
+version = "0.6.20"
+source = { git = "https://github.com/vivarium-collective/vivarium-workbench.git?branch=main#e4e6005c4c9fd414bcb96482638c8d5675619037" }
 dependencies = [
     { name = "bigraph-schema" },
     { name = "compose-api-client" },
