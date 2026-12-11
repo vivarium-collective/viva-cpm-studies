@@ -40,14 +40,24 @@ def _type_assignment(slug, owner):
     return runmod.assign_random(owner, s["frac_light"], seed=runmod.__dict__.get("SEED", 0) or 0)
 
 
-def build_spec(slug, nx=_DEMO_NX, rect=_DEMO_RECT):
-    """Return a load_world spec dict for a modest live demo of `slug`."""
+def build_spec(slug, nx=_DEMO_NX, rect=_DEMO_RECT, j_ld=None):
+    """Return a load_world spec dict for a modest live demo of `slug`.
+
+    ``j_ld`` overrides the light-dark contact energy J_ld — the
+    differential-adhesion knob that drives sorting. Higher J_ld raises the energy
+    cost of a light-dark interface, so the cells sort more sharply; lower J_ld
+    mixes them. None keeps the study's own value.
+    """
     s = STUDIES[slug]
     labels = engine.brick_tiling_labels(nx, nx, rect, 5, 8)
     owner = labels.reshape(nx, nx)
     types_map = _type_assignment(slug, owner)
     en = engine.energies_from_paper(**s["J"])
     contact = [{"a": int(a), "b": int(b), "j": float(j)} for (a, b), j in en.items()]
+    if j_ld is not None:
+        for c in contact:
+            if {c["a"], c["b"]} == {int(DARK), int(LIGHT)}:
+                c["j"] = float(j_ld)
     tgt = s["target"]
     # per-label target volume via seed_labels default + explicit cells is not
     # available; encode each cell explicitly so per-type targets apply.
@@ -75,9 +85,13 @@ def build_spec(slug, nx=_DEMO_NX, rect=_DEMO_RECT):
     }
 
 
-def composite_document(slug):
-    """A process-bigraph composite document embedding the CPM engine."""
-    spec = build_spec(slug)
+def composite_document(slug, j_ld=None):
+    """A process-bigraph composite document embedding the CPM engine.
+
+    ``j_ld`` (optional) overrides the light-dark contact energy — the
+    differential-adhesion knob (see ``build_spec``).
+    """
+    spec = build_spec(slug, j_ld=j_ld)
     return {
         "cpm": {
             "_type": "process",
@@ -97,6 +111,20 @@ def composite_document(slug):
             },
         },
         "fates": {},
+        # Live sorting observables derived from type_field each tick, so a fresh
+        # session grades the sort through the connector (fetch_results + a Test) with
+        # no custom code — "linked evaluation" (plan 2027 §1.5).
+        "sorting": {
+            "_type": "step",
+            "address": "local:!viva_cpm_studies.gg1993.sorting_observables.SortingObservables",
+            "config": {},
+            "inputs": {"type_field": ["type_field"]},
+            "outputs": {
+                "heterotypic_fraction": ["heterotypic_fraction"],
+                "light_surface_fraction": ["light_surface_fraction"],
+                "dark_interior_fraction": ["dark_interior_fraction"],
+            },
+        },
     }
 
 
@@ -118,13 +146,26 @@ _STUDY_SLUGS = list(STUDIES.keys())
             "choices": _STUDY_SLUGS,
             "description": "which Glazier & Graner (1993) paper example to encode",
         },
+        # The differential-adhesion knob: a continuous parameter a fresh session
+        # varies to drive sorting (plan 2027 §1.5 "vary adhesion"). Overrides the
+        # light-dark contact energy J_ld; higher sorts more sharply, lower mixes.
+        # null keeps the selected study's own J_ld (so the 11 encodings are
+        # unchanged unless the knob is set).
+        "j_ld": {
+            "type": "number",
+            "default": None,
+            "description": "override the light-dark contact energy J_ld "
+                           "(differential-adhesion knob; higher = sharper sorting; "
+                           "null = the study's own value)",
+        },
     },
     description=("Glazier & Graner (1993) CPM example (single CPMProcess). The `study` "
                  "parameter selects which of the 11 paper examples to encode; its exact "
                  "energies, temperature, area constraint and initial condition come from "
-                 "viva_cpm_studies.gg1993.params.STUDIES[study]."))
-def gg1993(core=None, study=_STUDY_SLUGS[0]):
+                 "viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the "
+                 "light-dark adhesion energy to vary how sharply the cells sort."))
+def gg1993(core=None, study=_STUDY_SLUGS[0], j_ld=None):
     if study not in STUDIES:
         raise ValueError(
             f"unknown gg1993 study {study!r}; choices: {', '.join(_STUDY_SLUGS)}")
-    return composite_document(study)
+    return composite_document(study, j_ld=j_ld)
