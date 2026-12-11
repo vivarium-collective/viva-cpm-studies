@@ -111,6 +111,20 @@ def composite_document(slug, j_ld=None):
             },
         },
         "fates": {},
+        # Live sorting observables derived from type_field each tick, so a fresh
+        # session grades the sort through the connector (fetch_results + a Test) with
+        # no custom code — "linked evaluation" (plan 2027 §1.5).
+        "sorting": {
+            "_type": "step",
+            "address": "local:!viva_cpm_studies.gg1993.sorting_observables.SortingObservables",
+            "config": {},
+            "inputs": {"type_field": ["type_field"]},
+            "outputs": {
+                "heterotypic_fraction": ["heterotypic_fraction"],
+                "light_surface_fraction": ["light_surface_fraction"],
+                "dark_interior_fraction": ["dark_interior_fraction"],
+            },
+        },
     }
 
 
