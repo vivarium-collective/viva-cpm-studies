@@ -125,10 +125,38 @@ def composite_document(slug, j_ld=None):
                 "dark_interior_fraction": ["dark_interior_fraction"],
             },
         },
+        # Declare the emitted stores as top-level state so they exist at BUILD
+        # time. The loom trajectory's emit set is derived from the BUILT state
+        # (run_runner._light_store_paths), so a store the processes only populate
+        # at runtime is absent from the per-tick history — which is exactly why
+        # render_movie found no field and the observables didn't surface. Declaring
+        # them here puts the type_field raster (the movie) and the sorting scalars
+        # into the loom trajectory a fresh session reads through the connector.
+        "type_field": [[0.0] * _DEMO_NX for _ in range(_DEMO_NX)],
+        "heterotypic_fraction": 0.0,
+        "light_surface_fraction": 0.0,
+        "dark_interior_fraction": 0.0,
     }
 
 
 _STUDY_SLUGS = list(STUDIES.keys())
+
+
+# Store paths the run emits each tick. WITHOUT this declaration the workbench
+# cannot tell what a connector run should record: it finds no emitter node in the
+# document and falls back to a minimal "safe-temporal" set (global_time only), so
+# the spatial raster and the observables never reach the run store — fetch_frames/
+# render_movie find no field and fetch_results sees no observables. Declaring the
+# paths here puts them in the run's emit set (loom history + parquet), so a fresh
+# session's connector run surfaces the movie AND the graded observables with no
+# custom code (plan 2027 §1.4/§1.5).
+_EMIT_PATHS = [
+    "type_field",               # (ny, nx) cell-type raster -> render_movie
+    "heterotypic_fraction",     # sorting observables -> fetch_results + a Test
+    "light_surface_fraction",
+    "dark_interior_fraction",
+]
+_EMITTERS = [{"address": "local:ParquetEmitter", "paths": list(_EMIT_PATHS)}]
 
 
 # ONE parameterized composite for all 11 examples, not one-per-study. Every
@@ -139,6 +167,7 @@ _STUDY_SLUGS = list(STUDIES.keys())
 # dashboard renders it as a dropdown of the allowed slugs.
 @composite_generator(
     name="gg1993", default_n_steps=16,
+    emitters=_EMITTERS,
     parameters={
         "study": {
             "type": "string",
