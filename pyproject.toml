@@ -24,7 +24,7 @@ dependencies = [
     # a prebuilt wheel, so the Rust core is NOT rebuilt here. Provides the
     # viva_cpm package, so this workspace's `viva_cpm_studies.composites.*`
     # composites (which import viva_cpm.processes / viva_cpm.coupling) resolve.
-    "viva-cpm==0.1.3",
+    "viva-cpm==0.1.4",
     # Workbench + discovery-engine: read-only dashboards + run-earned grading
     # (this workspace is onboarded to the vivarium-workbench).
     "vivarium-workbench",

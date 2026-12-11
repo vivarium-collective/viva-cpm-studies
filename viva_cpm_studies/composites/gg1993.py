@@ -90,6 +90,10 @@ def composite_document(slug):
                 "positions": ["positions"],
                 "field_at_cell": ["field_at_cell"],
                 "neighbor_secretory": ["neighbor_secretory"],
+                # The 2-D (ny, nx) cell-type raster, recorded per tick in the run
+                # store so the workbench connector's fetch_frames/render_movie turn
+                # the sort into a movie with no custom code (viva-cpm >= 0.1.4).
+                "type_field": ["type_field"],
             },
         },
         "fates": {},

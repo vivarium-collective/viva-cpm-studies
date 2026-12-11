@@ -2434,28 +2434,23 @@ source = { git = "https://github.com/vivarium-collective/viva-marketplace.git?re
 
 [[package]]
 name = "viva-cpm"
-version = "0.1.3"
+version = "0.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bigraph-schema" },
     { name = "bigraph-viz" },
-    { name = "jinja2" },
-    { name = "jsonschema", extra = ["format-nongpl"] },
     { name = "matplotlib" },
-    { name = "plotly" },
     { name = "process-bigraph" },
-    { name = "pypdf" },
     { name = "pyyaml" },
-    { name = "vivarium-workbench" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/94/e2/a828687b67953a4333b46c31f077bf9881d338f72768b8dc2844998865df/viva_cpm-0.1.3.tar.gz", hash = "sha256:bec2d7299d4eabf26a0b979533e6c74eb7bdea72dd35e8489a6d41e483e7a158", size = 22852077, upload-time = "2026-10-02T18:03:48.188Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0a/c1/69e13c1fe116adf235ff51474aaaf427bb1f7150e31255d53616a935831c/viva_cpm-0.1.4.tar.gz", hash = "sha256:b0ca1e30d3d876f8e5157312f46e202b83e4a0725b56961a45c9dfa99b50c94f", size = 70044, upload-time = "2026-12-11T13:51:54.637Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/01/af/1f560394867bd5543b2bad5ac5436ded136cb4628eeffd6ae7fefa4770ce/viva_cpm-0.1.3-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:bdffc3ead794d22a8332e008deb3252ccd95fa4c70ad7474114402507edfabf6", size = 23185999, upload-time = "2026-10-02T18:03:27.891Z" },
-    { url = "https://files.pythonhosted.org/packages/51/ed/f9a73631f98241c311b32ea72d5c46161ab57a329cb4bcfaf6e46a5a5a75/viva_cpm-0.1.3-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a3d6693a6c57309652b135ea050dc10ab0609f4aeece13f768a5a8ed835bb6e0", size = 23241912, upload-time = "2026-10-02T18:03:30.44Z" },
-    { url = "https://files.pythonhosted.org/packages/a2/6a/154be43e43ae3c25b208072e6f02e3aac1e238f5aee99a67a98b5a0f8f96/viva_cpm-0.1.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:12dbceb0b6ce3857d115bb8f4509e30fb0d49fc8b935b84adfb2dae70430971a", size = 23246604, upload-time = "2026-10-02T18:03:33.425Z" },
-    { url = "https://files.pythonhosted.org/packages/d2/aa/f0e615ad49ee805dd1b28cb9badfb3f5ba0685e6089902d1485840ae842b/viva_cpm-0.1.3-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:87bed5b71f6943652dd08fc8073738b95e1509b84be1b67de91c9473af56251f", size = 23185647, upload-time = "2026-10-02T18:03:39.808Z" },
-    { url = "https://files.pythonhosted.org/packages/e4/9e/f5b78d6620cea3c78722da075f232584f324420a2952e8e8efd9e1ba4c67/viva_cpm-0.1.3-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0f61df34455fd9bca861ced3dcc2895146f096c9c6c1fe5fe1ffda4c39c2945e", size = 23240611, upload-time = "2026-10-02T18:03:42.692Z" },
-    { url = "https://files.pythonhosted.org/packages/1b/0b/337dc7059f1297442c129cd05224985898c8b871d1ec6dca28c4b5333272/viva_cpm-0.1.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ff30054afacf7d185d2afc3ad63d0dd0eb00641a9af25f5da084e1c1401c9a5b", size = 23246163, upload-time = "2026-10-02T18:03:45.537Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/21/ee62affdc709529dec4d2c1aadc50698f95be3a8daf1f96e64a577f1120c/viva_cpm-0.1.4-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:ccda5b448b46b24a2cef86bee8d4717f61cc1fb82d34857678516e0d0fc4ccfb", size = 380452, upload-time = "2026-12-11T13:51:48.074Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/5d/73f9ec9fac75f96e321ed730304ec586dbf4ed13fc5b288fd8d3fd01ec6f/viva_cpm-0.1.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:25fc898147c79681a288cb88b4241bfb2bdc3a3273013bda6994c8d4b005ae0f", size = 432048, upload-time = "2026-12-11T13:51:49.366Z" },
+    { url = "https://files.pythonhosted.org/packages/52/4d/21e0b5e2fb9fc7106f394075b2fb0e68ce9e4432b121826d0906a72005de/viva_cpm-0.1.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:db33fb80bdd48f524b97983191d2aa102980151adce4429f4dbcd6aadd08b891", size = 437512, upload-time = "2026-12-11T13:51:50.48Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/21/6b2bc2701ca8d33ec96271d80d0386640590de6a34bc5dfd881bb53d11aa/viva_cpm-0.1.4-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:0c1644c6c7d2dd0e7bdc88fa6f337e2d4297a6cbf24488c8849ac23a674dc798", size = 380037, upload-time = "2026-12-11T13:51:51.599Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/84/d80a5b596b2b889440844f67f248ff9fb420f10ef296f7dad3d9533e4934/viva_cpm-0.1.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:3aed202bad73683c4aee0a16f3776d3e74258cbbe4cf99b176515bd439da2f02", size = 431785, upload-time = "2026-12-11T13:51:52.86Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/7d/cf2d6d6c6f94d848923fcd89a874ef29578618a20870a07866da27c57841/viva_cpm-0.1.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7208d10c1e5cac6240132ce7743540665a4cda0391a86897677f85372a0cb9c6", size = 437081, upload-time = "2026-12-11T13:51:53.762Z" },
 ]
 
 [[package]]
@@ -2497,7 +2492,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7" },
     { name = "pyyaml" },
     { name = "scipy" },
-    { name = "viva-cpm", specifier = "==0.1.3" },
+    { name = "viva-cpm", specifier = "==0.1.4" },
     { name = "viva-discovery-engine", git = "https://github.com/vivarium-collective/discovery-engine.git?branch=main" },
     { name = "viva-superpowers", git = "https://github.com/vivarium-collective/viva-superpowers.git?branch=main" },
     { name = "vivarium-workbench", git = "https://github.com/vivarium-collective/vivarium-workbench.git?branch=main" },
