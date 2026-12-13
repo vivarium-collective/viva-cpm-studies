@@ -266,12 +266,13 @@ def _render_one(address, config, runs_db, study_yaml, overrides=None):
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -351,12 +352,13 @@ _save_viz('annealing', 'Annealing_interactive', _render_one('local:GG1993Anneali
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -428,12 +430,13 @@ _save_viz('global_equilibration', 'Global_pattern_equilibration_interactive', _r
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -505,12 +508,13 @@ _save_viz('checkerboard', 'Checkerboard_negative_surface_tension_interactive', _
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -582,12 +586,13 @@ _save_viz('cell_sorting', 'Cell_sorting_interactive', _render_one('local:GG1993C
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -659,12 +664,13 @@ _save_viz('engulfment', 'Engulfment_interactive', _render_one('local:GG1993Engul
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -736,12 +742,13 @@ _save_viz('position_reversal', 'Position_reversal_interactive', _render_one('loc
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -813,12 +820,13 @@ _save_viz('partial_sorting', 'Partial_cell_sorting_interactive', _render_one('lo
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -890,12 +898,13 @@ _save_viz('dispersal_sloughing', 'Dispersal_light-cell_sloughing_interactive', _
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -967,12 +976,13 @@ _save_viz('dispersal_separate', 'Dispersal_clusters_separate_interactive', _rend
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
@@ -1044,12 +1054,13 @@ _save_viz('dispersal_no_separate', 'Dispersal_clusters_do_not_separate_interacti
 
 # **The model — `viva_cpm_studies.composites.gg1993.gg1993`**
 #
-# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study].
+# Glazier & Graner (1993) CPM example (single CPMProcess). The `study` parameter selects which of the 11 paper examples to encode; its exact energies, temperature, area constraint and initial condition come from viva_cpm_studies.gg1993.params.STUDIES[study]. `j_ld` overrides the light-dark adhesion energy to vary how sharply the cells sort.
 
 # === Parameters — edit any value, then re-run from the Run cell below ===
 # Each entry is the composite's current default; the comment explains it.
 ov_viva_cpm_studies_composites_gg1993_gg1993 = {
     'study': 'annealing',   # which Glazier & Graner (1993) paper example to encode
+    'j_ld' : None,   # override the light-dark contact energy J_ld (differential-adhesion knob; higher = sharper sorting; null = the study's own value)
 }
 
 # ### Run
