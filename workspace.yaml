@@ -1,5 +1,6 @@
 schema_version: 2
 name: cpm-studies
+avatar: assets/avatar.svg  # rail icon in the workbench
 created: "2026-07-14"
 plugin_version: 0.15.0
 package_path: viva_cpm_studies
